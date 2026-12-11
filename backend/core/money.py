@@ -1,0 +1,149 @@
+"""Splitly Money: what you really spent (personal spends + your share of shared expenses),
+budgets, and upcoming bills. "Spent" is always your owed share; payments between people
+aren't spending."""
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+
+from . import rates
+from .categories import CATEGORY_TREE, parent_of
+from .models import Budget, Expense, ExpenseShare, Profile
+from .serializers import BudgetSerializer
+
+Q2 = Decimal("0.01")
+
+
+def month_bounds(month: str | None):
+    """'2026-12' -> (1 Dec 2026, 31 Dec 2026). Defaults to the current month."""
+    today = timezone.localdate()
+    if month:
+        try:
+            y, m = (int(x) for x in month.split("-"))
+            first = date(y, m, 1)
+        except (ValueError, TypeError):
+            raise ValidationError({"month": "Use YYYY-MM, e.g. 2026-12."})
+    else:
+        first = today.replace(day=1)
+    nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return first, nxt - timedelta(days=1)
+
+
+def spending(user, start, end, currency):
+    """Your share of spending between start and end, converted to `currency`.
+
+    Returns totals split into personal and shared, a per-parent-category map, and any
+    currencies left out because there is no exchange rate for them yet.
+    """
+    rate_map, as_of = rates.get_rates()
+    out = {"personal": Decimal(0), "shared": Decimal(0), "by_category": defaultdict(Decimal), "skipped": set(), "as_of": as_of}
+    shares = (ExpenseShare.objects
+              .filter(user=user, owed_share__gt=0, expense__deleted_at__isnull=True, expense__is_payment=False,
+                      expense__date__gte=start, expense__date__lte=end)
+              .select_related("expense"))
+    for s in shares:
+        cur = s.expense.currency
+        if cur == currency:
+            amt = s.owed_share
+        elif rate_map and cur in rate_map and currency in rate_map:
+            amt = s.owed_share / rate_map[cur] * rate_map[currency]
+        else:
+            out["skipped"].add(cur)
+            continue
+        out["personal" if s.expense.is_personal else "shared"] += amt
+        out["by_category"][parent_of(s.expense.category)] += amt
+    return out
+
+
+def _budget_rows(user, start, end, base):
+    """Each budget's progress, with spending converted into that budget's own currency."""
+    by_currency = {base["currency"]: base}
+    rows = []
+    for b in Budget.objects.filter(user=user):
+        if b.currency not in by_currency:
+            s = spending(user, start, end, b.currency)
+            by_currency[b.currency] = {"currency": b.currency, "by_category": s["by_category"],
+                                       "total": s["personal"] + s["shared"], "skipped": s["skipped"]}
+        sp = by_currency[b.currency]
+        spent = sp["total"] if b.category == "all" else sp["by_category"].get(b.category, Decimal(0))
+        rows.append({
+            "id": b.id, "category": b.category,
+            "label": "Everything" if b.category == "all" else CATEGORY_TREE.get(b.category, ("Other", {}))[0],
+            "amount": str(b.amount), "currency": b.currency,
+            "spent": str(spent.quantize(Q2)),
+            "percent": int(spent / b.amount * 100) if b.amount else 0,
+            # Spends in currencies we couldn't convert aren't counted; say so.
+            "missing_currencies": sorted(sp["skipped"]),
+        })
+    rows.sort(key=lambda r: (r["category"] != "all", -(r["percent"] or 0)))
+    return rows
+
+
+def upcoming_bills(user, days=30):
+    """Repeating expenses you have a share in that are due in the next `days` days."""
+    today = timezone.localdate()
+    heads = (Expense.objects.filter(shares__user=user, shares__owed_share__gt=0, deleted_at__isnull=True,
+                                    next_repeat_date__isnull=False, next_repeat_date__lte=today + timedelta(days=days))
+             .select_related("group").prefetch_related("shares").distinct().order_by("next_repeat_date"))
+    out = []
+    for e in heads:
+        mine = next((s.owed_share for s in e.shares.all() if s.user_id == user.pk), Decimal(0))
+        out.append({"expense": e.id, "description": e.description, "your_share": str(mine), "currency": e.currency,
+                    "due": e.next_repeat_date, "personal": e.is_personal, "group": e.group_id,
+                    "group_name": e.group.name if e.group_id else None, "reminder_days": e.bill_reminder_days})
+    return out
+
+
+@api_view(["GET"])
+def summary(request):
+    start, end = month_bounds(request.query_params.get("month"))
+    currency = (request.query_params.get("currency") or Profile.for_user(request.user).default_currency).upper()
+    s = spending(request.user, start, end, currency)
+    total = s["personal"] + s["shared"]
+    by_cat = sorted(s["by_category"].items(), key=lambda kv: -kv[1])
+    # Last month, for a simple "vs last month" comparison.
+    prev_end = start - timedelta(days=1)
+    prev = spending(request.user, prev_end.replace(day=1), prev_end, currency)
+    prev_total = prev["personal"] + prev["shared"]
+    return Response({
+        "month": start.strftime("%Y-%m"),
+        "currency": currency,
+        "total": str(total.quantize(Q2)),
+        "personal": str(s["personal"].quantize(Q2)),
+        "shared": str(s["shared"].quantize(Q2)),
+        "previous_total": str(prev_total.quantize(Q2)),
+        "by_category": [{"category": c, "label": CATEGORY_TREE.get(c, ("Other", {}))[0], "amount": str(v.quantize(Q2))} for c, v in by_cat],
+        "budgets": _budget_rows(request.user, start, end, {"currency": currency, "by_category": s["by_category"],
+                                                          "total": total, "skipped": s["skipped"]}),
+        "upcoming_bills": upcoming_bills(request.user),
+        "skipped_currencies": sorted(s["skipped"]),
+        "rates_as_of": s["as_of"].isoformat() if s["as_of"] else None,
+    })
+
+
+@api_view(["GET", "POST"])
+def budgets(request):
+    """GET: your budgets. POST: create or change the budget for a category."""
+    if request.method == "POST":
+        s = BudgetSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        cur = (d.get("currency") or Profile.for_user(request.user).default_currency).upper()
+        b, created = Budget.objects.update_or_create(user=request.user, category=d["category"],
+                                                     defaults={"amount": d["amount"], "currency": cur})
+        return Response({"id": b.id, "category": b.category, "amount": str(b.amount), "currency": b.currency},
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+    return Response([{"id": b.id, "category": b.category, "amount": str(b.amount), "currency": b.currency}
+                     for b in Budget.objects.filter(user=request.user)])
+
+
+@api_view(["DELETE"])
+def delete_budget(request, pk):
+    get_object_or_404(Budget, pk=pk, user=request.user).delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
