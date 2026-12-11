@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -11,7 +11,7 @@ import { useAppData } from "../components/Layout";
 import Modal from "../components/Modal";
 import { CategoryIcon } from "../icons";
 import { formatMoney } from "../money";
-import type { Expense } from "../types";
+import { CURRENCIES, INCOME_CATEGORIES, type Expense, type Income } from "../types";
 
 interface Budget {
   id: number;
@@ -34,6 +34,8 @@ interface Summary {
   budgets: Budget[];
   upcoming_bills: { expense: number; description: string; your_share: string; currency: string; due: string; personal: boolean; group: number | null; group_name: string | null }[];
   skipped_currencies: string[];
+  income: string;
+  net: string;
 }
 
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
@@ -54,13 +56,19 @@ export default function MoneyPage() {
   const [month, setMonth] = useState(thisMonth());
   const [data, setData] = useState<Summary | null>(null);
   const [personal, setPersonal] = useState<Expense[]>([]);
-  const [modal, setModal] = useState<null | "add" | { budget?: Budget | "new" } | { open: Expense }>(null);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [modal, setModal] = useState<null | "add" | { budget?: Budget | "new" } | { open: Expense } | { income?: Income | "new" }>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const [s, p] = await Promise.all([api<Summary>(`/money/summary/?month=${month}`), api<Expense[]>("/expenses/?personal=1")]);
+      const [s, p, inc] = await Promise.all([
+        api<Summary>(`/money/summary/?month=${month}`),
+        api<Expense[]>("/expenses/?personal=1"),
+        api<Income[]>(`/income/?month=${month}`),
+      ]);
       setData(s);
+      setIncomes(inc);
       setPersonal(p.filter((e) => e.date.startsWith(month)));
       setError("");
     } catch (e) {
@@ -89,6 +97,8 @@ export default function MoneyPage() {
           <span className="sub">Everything you spent: your own spends plus your share of group expenses.</span>
         </div>
         <div className="head-actions">
+          <Link className="btn" to="/money/import"><FileUp size={16} aria-hidden="true" /> Import statement</Link>
+          <button className="btn" onClick={() => setModal({ income: "new" })}><Plus size={16} aria-hidden="true" /> Add income</button>
           <button className="btn primary" onClick={() => setModal("add")}>
             <Plus size={16} aria-hidden="true" /> Add personal expense
           </button>
@@ -129,6 +139,14 @@ export default function MoneyPage() {
                 </div>
               </>
             )}
+            <div className="cashflow" aria-label="Cash flow this month">
+              <div><span className="muted small">Money in</span><strong className="pos">{formatMoney(data.income, data.currency)}</strong></div>
+              <div><span className="muted small">You spent</span><strong>{formatMoney(data.total, data.currency)}</strong></div>
+              <div>
+                <span className="muted small">{Number(data.net) >= 0 ? "Left over" : "Overspent"}</span>
+                <strong className={Number(data.net) >= 0 ? "pos" : "neg"}>{formatMoney(Math.abs(Number(data.net)), data.currency)}</strong>
+              </div>
+            </div>
             {data.skipped_currencies.length > 0 && (
               <p className="muted small">Not included yet (no exchange rate): {data.skipped_currencies.join(", ")}.</p>
             )}
@@ -181,6 +199,20 @@ export default function MoneyPage() {
             </section>
           </div>
 
+          <h3>Income in {monthLabel(month).split(" ")[0]}</h3>
+          <div className="sheet">
+            {incomes.length === 0 && <p className="empty-line">No income recorded this month. Add your salary or other money in to see what's left over.</p>}
+            {incomes.map((i) => (
+              <button key={i.id} className="person-row pick" onClick={() => setModal({ income: i })}>
+                <span>
+                  <strong className="block">{i.description}</strong>
+                  <span className="muted small">{new Date(i.date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, {i.category_label}</span>
+                </span>
+                <span className="money-amt pos">+{formatMoney(i.amount, i.currency)}</span>
+              </button>
+            ))}
+          </div>
+
           <h3>Personal expenses in {monthLabel(month).split(" ")[0]}</h3>
           {personal.length === 0 ? (
             <p className="empty">No personal expenses this month. Use “Add personal expense” for things only you paid for, like a haircut or cash spends.</p>
@@ -200,6 +232,12 @@ export default function MoneyPage() {
         <Modal title={modal.budget === "new" ? "Set a monthly budget" : `Change the ${modal.budget!.label} budget`} onClose={() => setModal(null)}>
           <BudgetForm existing={modal.budget === "new" ? undefined : modal.budget} currency={data?.currency ?? user!.default_currency} taken={data?.budgets.map((b) => b.category) ?? []}
                       onDone={() => { setModal(null); load(); }} />
+        </Modal>
+      )}
+      {modal && typeof modal === "object" && "income" in modal && (
+        <Modal title={modal.income === "new" ? "Add income" : "Edit income"} onClose={() => setModal(null)}>
+          <IncomeForm existing={modal.income === "new" ? undefined : modal.income} currency={user!.default_currency}
+                      onDone={(msg) => { setModal(null); toast(msg); load(); }} />
         </Modal>
       )}
       {modal && typeof modal === "object" && "open" in modal && (
@@ -276,6 +314,74 @@ function BudgetForm({ existing, currency, taken, onDone }: { existing?: Budget; 
       </label>
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={busy || !amount}>{busy ? "Saving…" : "Save budget"}</button>
+    </form>
+  );
+}
+
+
+function IncomeForm({ existing, currency, onDone }: { existing?: Income; currency: string; onDone: (msg: string) => void }) {
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [amount, setAmount] = useState(existing ? String(Number(existing.amount)) : "");
+  const [cur, setCur] = useState(existing?.currency ?? currency);
+  const [date, setDate] = useState(existing?.date ?? new Date().toISOString().slice(0, 10));
+  const [category, setCategory] = useState(existing?.category ?? "salary");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const body = { description, amount, currency: cur, date, category, tags: existing?.tags ?? [] };
+      if (existing) await api(`/income/${existing.id}/`, { method: "PUT", body });
+      else await api("/income/", { method: "POST", body });
+      onDone(existing ? "Income updated" : "Income added");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    if (!existing || !confirm(`Delete "${existing.description}"?`)) return;
+    await api(`/income/${existing.id}/`, { method: "DELETE" });
+    onDone("Income deleted");
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label>
+        What is it
+        <input value={description} onChange={(e) => setDescription(e.target.value)} required autoFocus placeholder="December salary" />
+      </label>
+      <div className="row">
+        <label>
+          Currency
+          <select value={cur} onChange={(e) => setCur(e.target.value)}>
+            {(CURRENCIES.includes(cur) ? CURRENCIES : [cur, ...CURRENCIES]).map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="grow">
+          Amount
+          <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+        </label>
+        <label>
+          Date
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </label>
+      </div>
+      <label>
+        Type
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          {Object.entries(INCOME_CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
+      {error && <p className="error">{error}</p>}
+      <div className="row">
+        <button className="btn primary" disabled={busy}>{busy ? "Saving…" : existing ? "Save changes" : "Add income"}</button>
+        {existing && <button type="button" className="btn danger" onClick={remove}><Trash2 size={15} aria-hidden="true" /> Delete</button>}
+      </div>
     </form>
   );
 }

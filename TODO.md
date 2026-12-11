@@ -79,10 +79,10 @@ Goal: one place for everything you spend: private spends plus your share of grou
 - [x] Personal bills and reminders (repeating personal expenses with "email me before")
 
 ### Phase 2: imports
-- [~] Bank / card statement import (CSV) with automatic categories and duplicate detection
+- [x] Bank / card statement import (CSV): finds the columns, cleans UPI names, guesses categories, flags duplicates; you review every row
 - [ ] PDF statement import (every bank's layout differs; after CSV)
-- [~] "Was this shared?": turn an imported transaction or personal expense into a group expense
-- [~] Income entries and a simple monthly cash-flow view
+- [x] "Was this shared?": split an imported transaction, or move a personal expense into a group/friend expense
+- [x] Income entries and a monthly cash-flow view (money in, spent, left over)
 
 ### Phase 3: needs business decisions first
 - [ ] Bank linking through RBI's Account Aggregator system (needs an aggregator partner)

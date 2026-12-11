@@ -57,9 +57,10 @@ async function failFrom(res: Response): Promise<never> {
 }
 
 /** Upload a file as multipart/form-data under the field name "file". */
-export async function apiUpload<T = unknown>(path: string, file: File): Promise<T> {
+export async function apiUpload<T = unknown>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData();
   form.append("file", file);
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
   const res = await fetch(`/api${path}`, { method: "POST", headers: authHeaders(), body: form });
   if (!res.ok) return failFrom(res);
   return (await res.json()) as T;

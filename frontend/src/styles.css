@@ -563,3 +563,26 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--solid); 
 .meter.over span { background: var(--raspberry); }
 .warn { color: var(--link); }
 @media (max-width: 1100px) { .money-grid { grid-template-columns: 1fr; } }
+.pick-list { margin-bottom: 6px; }
+button.person-row.pick { width: 100%; background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sheet button.person-row.pick + button.person-row.pick { border-top: 1px solid var(--line-soft); }
+.cashflow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.cashflow > div { display: flex; flex-direction: column; gap: 2px; }
+.cashflow strong { font-family: var(--display); font-size: var(--fs-l); font-variant-numeric: tabular-nums; }
+.back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.steps { margin: 0 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+.upload-row { align-items: flex-end; margin-bottom: 6px; }
+.review-row { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.review-row + .review-row { border-top: 1px solid var(--line-soft); }
+.review-row.skipped { opacity: 0.6; }
+.review-main { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.review-date { color: var(--muted); font-size: var(--fs-xs); padding-top: 9px; }
+.review-desc { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.review-desc input { font-weight: 600; }
+.review-desc .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-amt { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; padding-top: 8px; white-space: nowrap; }
+.review-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-left: 68px; }
+.review-controls .tab { border-color: var(--line); background: var(--sheet); }
+.review-controls .tab.active { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+.dup { display: inline-flex; align-items: center; gap: 4px; color: var(--link); }
+@media (max-width: 640px) { .review-controls { padding-left: 0; } .cashflow strong { font-size: var(--fs-m); } }

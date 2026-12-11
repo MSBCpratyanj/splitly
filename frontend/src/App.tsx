@@ -8,6 +8,7 @@ import FriendPage from "./pages/FriendPage";
 import GroupPage from "./pages/GroupPage";
 import JoinPage from "./pages/JoinPage";
 import { MagicLoginPage, ResetPasswordPage } from "./pages/LinkPages";
+import ImportPage from "./pages/ImportPage";
 import MoneyPage from "./pages/MoneyPage";
 import ProfilePage from "./pages/ProfilePage";
 import SearchPage from "./pages/SearchPage";
@@ -51,6 +52,8 @@ export default function App() {
         <Route path="profile" element={<ProfilePage />} />
         <Route path="spending" element={<SpendingPage />} />
         <Route path="money" element={<MoneyPage />} />
+        <Route path="money/import" element={<ImportPage />} />
+        <Route path="money/import/:id" element={<ImportPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="join/:token" element={<JoinPage />} />
         <Route path="groups/:id" element={<GroupPage />} />

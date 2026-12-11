@@ -247,3 +247,63 @@ class Budget(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "category"], name="uniq_budget_per_category")]
         ordering = ["category"]
+
+
+INCOME_CATEGORIES = [("salary", "Salary"), ("freelance", "Freelance & business"), ("refund", "Refunds & cashback"),
+                     ("interest", "Interest & dividends"), ("gift", "Gifts"), ("transfer", "From friends & family"),
+                     ("other", "Other")]
+
+
+class Income(models.Model):
+    """Money coming in (Splitly Money). Private to its owner."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="incomes")
+    description = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="INR")
+    date = models.DateField()
+    category = models.CharField(max_length=20, choices=INCOME_CATEGORIES, default="other")
+    notes = models.TextField(blank=True)
+    tags = models.CharField(max_length=400, blank=True, default="")  # same ",a,b," format as Expense.tags
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+
+
+class StatementImport(models.Model):
+    """One uploaded bank/card statement, waiting for review or done."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="statement_imports")
+    filename = models.CharField(max_length=200)
+    currency = models.CharField(max_length=3, default="INR")
+    created_at = models.DateTimeField(auto_now_add=True)
+    skipped_lines = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ImportedRow(models.Model):
+    """A transaction from a statement. Nothing is added to Money until the person reviews it."""
+
+    STATUSES = [("pending", "Waiting for review"), ("personal", "Added as personal"), ("income", "Added as income"),
+                ("shared", "Added as shared"), ("skipped", "Skipped")]
+
+    statement = models.ForeignKey(StatementImport, on_delete=models.CASCADE, related_name="rows")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    position = models.PositiveIntegerField()
+    date = models.DateField()
+    description = models.CharField(max_length=300)  # as the bank wrote it
+    merchant = models.CharField(max_length=120)      # cleaned up
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    direction = models.CharField(max_length=6, choices=[("debit", "Money out"), ("credit", "Money in")])
+    fingerprint = models.CharField(max_length=40, db_index=True)
+    suggested_category = models.CharField(max_length=40, blank=True, default="")
+    duplicate_of = models.CharField(max_length=200, blank=True, default="")  # why we think it's already recorded
+    status = models.CharField(max_length=10, choices=STATUSES, default="pending")
+    expense = models.ForeignKey(Expense, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    income = models.ForeignKey(Income, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["position"]

@@ -14,7 +14,7 @@ from rest_framework.response import Response
 
 from . import rates
 from .categories import CATEGORY_TREE, parent_of
-from .models import Budget, Expense, ExpenseShare, Profile
+from .models import Budget, Expense, ExpenseShare, Income, Profile
 from .serializers import BudgetSerializer
 
 Q2 = Decimal("0.01")
@@ -59,6 +59,20 @@ def spending(user, start, end, currency):
         out["personal" if s.expense.is_personal else "shared"] += amt
         out["by_category"][parent_of(s.expense.category)] += amt
     return out
+
+
+def income_total(user, start, end, currency):
+    """Income in the month converted to `currency`; also returns currencies we couldn't convert."""
+    rate_map, _ = rates.get_rates()
+    total, skipped = Decimal(0), set()
+    for i in Income.objects.filter(user=user, date__range=(start, end)):
+        if i.currency == currency:
+            total += i.amount
+        elif rate_map and i.currency in rate_map and currency in rate_map:
+            total += i.amount / rate_map[i.currency] * rate_map[currency]
+        else:
+            skipped.add(i.currency)
+    return total, skipped
 
 
 def _budget_rows(user, start, end, base):
@@ -106,6 +120,7 @@ def summary(request):
     currency = (request.query_params.get("currency") or Profile.for_user(request.user).default_currency).upper()
     s = spending(request.user, start, end, currency)
     total = s["personal"] + s["shared"]
+    inc, inc_skipped = income_total(request.user, start, end, currency)
     by_cat = sorted(s["by_category"].items(), key=lambda kv: -kv[1])
     # Last month, for a simple "vs last month" comparison.
     prev_end = start - timedelta(days=1)
@@ -122,7 +137,10 @@ def summary(request):
         "budgets": _budget_rows(request.user, start, end, {"currency": currency, "by_category": s["by_category"],
                                                           "total": total, "skipped": s["skipped"]}),
         "upcoming_bills": upcoming_bills(request.user),
-        "skipped_currencies": sorted(s["skipped"]),
+        # Cash flow: money in minus what you spent (your share). Payments between friends aren't either.
+        "income": str(inc.quantize(Q2)),
+        "net": str((inc - total).quantize(Q2)),
+        "skipped_currencies": sorted(s["skipped"] | inc_skipped),
         "rates_as_of": s["as_of"].isoformat() if s["as_of"] else None,
     })
 

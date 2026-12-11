@@ -1,14 +1,15 @@
-import { Copy, FileText, Lock, MessageCircle, Paperclip, Pencil, Repeat, Trash2 } from "lucide-react";
+import { Copy, FileText, Lock, MessageCircle, Paperclip, Pencil, Repeat, Trash2, Users } from "lucide-react";
 import { CategoryIcon } from "../icons";
 import { useEffect, useRef, useState } from "react";
 import { api, apiBlob, apiUpload } from "../api";
 import { useAuth } from "../auth";
 import { formatMoney } from "../money";
 import { categoryLabel } from "../categories";
-import { type Comment, type Expense, type User } from "../types";
+import { templateExpense, type Comment, type Expense, type User } from "../types";
 import ExpenseForm from "./ExpenseForm";
 import { useAppData } from "./Layout";
 import Modal from "./Modal";
+import SplitWithDialog from "./SplitWithDialog";
 import { useSubmit } from "./PeopleForms";
 
 const monthLabel = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
@@ -100,7 +101,7 @@ export function ExpenseList({ expenses, onOpen, showGroup = true }: { expenses: 
 export function ExpenseDetail({ expense, people, onChanged, onClose }: { expense: Expense; people: User[]; onChanged: () => void; onClose: () => void }) {
   const { user } = useAuth();
   const { toast, refresh } = useAppData();
-  const [mode, setMode] = useState<"view" | "edit" | "copy">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "copy" | "share">("view");
   const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState("");
   const { busy, error, run } = useSubmit();
@@ -108,6 +109,22 @@ export function ExpenseDetail({ expense, people, onChanged, onClose }: { expense
   useEffect(() => {
     api<Comment[]>(`/expenses/${expense.id}/comments/`).then(setComments).catch(() => undefined);
   }, [expense.id]);
+
+  if (mode === "share") {
+    return (
+      <SplitWithDialog
+        title="Share this expense"
+        template={templateExpense({ description: expense.description, cost: expense.cost, currency: expense.currency,
+          date: expense.date, category: expense.category, notes: expense.notes, tags: expense.tags })}
+        onClose={onClose}
+        onDone={async (shared) => {
+          await api(`/expenses/${expense.id}/convert-shared/`, { method: "POST", body: { expense: shared.id } });
+          onChanged();
+          toast(`Moved "${shared.description}" to ${shared.group_name ?? "a shared expense"}`);
+        }}
+      />
+    );
+  }
 
   if (mode !== "view") {
     return (
@@ -215,6 +232,11 @@ export function ExpenseDetail({ expense, people, onChanged, onClose }: { expense
                 <button className="btn" onClick={() => setMode("copy")}>
                   <Copy size={15} aria-hidden="true" /> Duplicate
                 </button>
+                {expense.is_personal && (
+                  <button className="btn" onClick={() => setMode("share")} title="Split it with a group or friend instead">
+                    <Users size={15} aria-hidden="true" /> Was this shared?
+                  </button>
+                )}
               </>
             )}
             <button className="btn danger" onClick={del} disabled={busy}>

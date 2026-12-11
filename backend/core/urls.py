@@ -1,7 +1,7 @@
 ﻿from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from . import money, views, views_extra
+from . import money, money_import, views, views_extra
 
 router = DefaultRouter()
 router.register("groups", views.GroupViewSet, basename="group")
@@ -33,6 +33,13 @@ urlpatterns = [
     path("money/summary/", money.summary),
     path("budgets/", money.budgets),
     path("budgets/<int:pk>/", money.delete_budget),
+    path("imports/", money_import.imports),
+    path("imports/<int:pk>/", money_import.import_detail),
+    path("imports/<int:pk>/apply/", money_import.apply_import),
+    path("imports/rows/<int:pk>/link/", money_import.link_row),
+    path("income/", money_import.income_list),
+    path("income/<int:pk>/", money_import.income_detail),
+    path("expenses/<int:pk>/convert-shared/", money_import.convert_to_shared),
     path("expenses/<int:pk>/history/", views_extra.expense_history),
     path("expenses/<int:pk>/bill-reminder/", views_extra.bill_reminder),
     path("groups/<int:pk>/bills/", views_extra.group_bills),

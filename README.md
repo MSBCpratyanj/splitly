@@ -127,6 +127,13 @@ The "Continue with Google" button appears on the login page only when this is se
 - Activity emails (expense added, edited, deleted, payments, comments) go to registered people who leave
   them on (Profile page). Reminders are always emailed. Emails print to the server console until SMTP is set.
 
+## Splitly Money
+
+Personal finance next to splitting: personal expenses, tags, budgets, income and cash flow on the Money page.
+Import a bank or card statement as CSV (Money > Import statement): the parser in `backend/core/statements.py` handles
+the common Indian layouts (account details above the table, Withdrawal/Deposit columns or Amount + Dr/Cr, day-first
+dates, UPI narrations). Nothing is saved until you review the rows.
+
 ## Not built yet
 
 See TODO.md.

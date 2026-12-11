@@ -52,7 +52,7 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
 
   // Who is part of the split, and the typed value for each (%, shares, amount...).
   const [included, setIncluded] = useState<Set<number>>(() =>
-    base ? new Set(base.shares.filter((s) => Number(s.owed_share) > 0).map((s) => s.user.id)) : new Set(people.map((p) => p.id)),
+    base?.shares.length ? new Set(base.shares.filter((s) => Number(s.owed_share) > 0).map((s) => s.user.id)) : new Set(people.map((p) => p.id)),
   );
   const [values, setValues] = useState<Record<number, string>>(() =>
     groupDefault

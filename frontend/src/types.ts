@@ -103,6 +103,58 @@ export interface Expense {
   tags: string[];
 }
 
+export interface Income {
+  id: number;
+  description: string;
+  amount: Money;
+  currency: string;
+  date: string;
+  category: string;
+  category_label: string;
+  notes: string;
+  tags: string[];
+}
+
+export const INCOME_CATEGORIES: Record<string, string> = {
+  salary: "Salary", freelance: "Freelance & business", refund: "Refunds & cashback",
+  interest: "Interest & dividends", gift: "Gifts", transfer: "From friends & family", other: "Other",
+};
+
+export interface ImportedRow {
+  id: number;
+  date: string;
+  description: string;
+  merchant: string;
+  amount: Money;
+  direction: "debit" | "credit";
+  suggested_category: string;
+  duplicate_of: string | null;
+  status: "pending" | "personal" | "income" | "shared" | "skipped";
+  expense: number | null;
+  income: number | null;
+}
+
+export interface StatementImport {
+  id: number;
+  filename: string;
+  currency: string;
+  created_at: string;
+  skipped_lines: number;
+  counts: Record<ImportedRow["status"], number>;
+  rows?: ImportedRow[];
+}
+
+/** A blank expense to pre-fill the form (duplicate, split an imported row, "Was this shared?"). */
+export function templateExpense(fields: Partial<Expense>): Expense {
+  return {
+    id: 0, group: null, group_name: null, description: "", cost: "0", currency: "INR", date: new Date().toISOString().slice(0, 10),
+    category: "general", notes: "", is_payment: false, split_type: "equal", created_by: { id: 0, name: "", email: "", registered: true, avatar_url: null, upi_id: null },
+    created_at: "", updated_at: "", deleted_at: null, shares: [], my_net: "0", comment_count: 0, repeat_interval: "never",
+    next_repeat_date: null, has_receipt: false, receipt_name: "", items: [], bill_reminder_days: null, is_personal: false, tags: [],
+    ...fields,
+  };
+}
+
 export type RepeatInterval = "never" | "weekly" | "monthly" | "yearly";
 
 export interface Activity {
