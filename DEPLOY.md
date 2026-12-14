@@ -58,12 +58,13 @@ Fine for testing with friends. For real users, a paid Render instance ($7/month)
    | splitly-api | `FRONTEND_URL` | `https://splitly-web.onrender.com` |
    | splitly-api | `CORS_ALLOWED_ORIGINS` | `https://splitly-web.onrender.com` |
    | splitly-web | `VITE_API_URL` | `https://splitly-api.onrender.com` |
+   | splitly-web | `VITE_SITE_URL` | `https://splitly-web.onrender.com` (its own address, for link previews in WhatsApp etc.) |
 
 4. **Apply**. The first build takes a few minutes. The API's build also creates all the tables in Neon
    (`migrate`). `DJANGO_SECRET_KEY` is generated for you.
 5. When both show **Live**, open each one and check the real address at the top. If it differs from what you
    typed (e.g. `splitly-api-x7k2.onrender.com`), change the setting under **Environment** and save:
-   the service redeploys by itself. The website must be rebuilt after changing `VITE_API_URL`
+   the service redeploys by itself. The website must be rebuilt after changing `VITE_API_URL` or `VITE_SITE_URL`
    (**Manual Deploy > Deploy latest commit**), because the address is built into it.
 
 ## 3. Check it works

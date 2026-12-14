@@ -232,6 +232,10 @@ a.person-row:hover { background: var(--hover); }
 .expense.deleted { opacity: 0.55; }
 .expense.deleted .desc strong { text-decoration: line-through; }
 .empty { color: var(--muted); padding: 36px 20px; text-align: center; background: var(--sheet); border: 1px dashed var(--line); border-radius: var(--r-m); }
+.empty p { margin: 0; }
+/* Illustrations sit on a soft light circle, so their dark outlines stay visible in dark mode too. */
+.empty-art { display: block; width: 132px; height: 132px; margin: 0 auto 14px; padding: 14px; border-radius: 50%; background: #eef2ee; object-fit: contain; box-sizing: border-box; }
+.welcome .empty-art { margin: 0 0 16px; }
 .show-deleted { margin-top: 14px; }
 
 /* side column: balances */

@@ -21,7 +21,7 @@ export default function ActivityScreen() {
       <ScrollView contentContainerStyle={{ padding: space.l, paddingBottom: space.xxl }}
                   refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink} />}>
         {error ? <ErrorView message={error} onRetry={reload} /> : !data ? <Loading /> : data.length === 0 ? (
-          <Empty title="Nothing here yet" body="Expenses, payments and comments from you and your friends show up here." />
+          <Empty art="expenses" title="Nothing here yet" body="Expenses, payments and comments from you and your friends show up here." />
         ) : <ActivityList items={data} />}
       </ScrollView>
     </View>

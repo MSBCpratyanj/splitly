@@ -23,7 +23,7 @@ export default function ActivityFeed({ groupId, limit = 50, version = 0 }: { gro
   }, [groupId, limit, version]);
 
   if (!items) return <p className="muted small">Loading…</p>;
-  if (items.length === 0) return <p className="empty">Nothing here yet. Adding an expense, a payment or a comment shows up here.</p>;
+  if (items.length === 0) return <div className="empty"><img className="empty-art" src="/empty-expenses.png" alt="" width="132" height="132" /><p>Nothing here yet. Adding an expense, a payment or a comment shows up here.</p></div>;
   return (
     <ul className="activity">
       {items.map((a) => (

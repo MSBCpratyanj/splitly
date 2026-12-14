@@ -199,7 +199,7 @@ export default function MoneyTab() {
           )}
 
           <SectionTitle>{`Personal spends in ${monthLabel(month).split(" ")[0]}`}</SectionTitle>
-          {personal.length === 0 ? <Empty title="No personal spends" body="Add things only you paid for, like a haircut or cash spends. Only you see them." /> : <ExpenseList expenses={personal} showGroup={false} />}
+          {personal.length === 0 ? <Empty art="money" title="No personal spends" body="Add things only you paid for, like a haircut or cash spends. Only you see them." /> : <ExpenseList expenses={personal} showGroup={false} />}
         </>
       )}
     </TabPage>

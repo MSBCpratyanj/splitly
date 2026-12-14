@@ -35,7 +35,7 @@ function paymentText(e: Expense, meId: number) {
 /** Ledger lines grouped by month. In a group's own page, pass showGroup={false}. */
 export function ExpenseList({ expenses, onOpen, showGroup = true }: { expenses: Expense[]; onOpen: (e: Expense) => void; showGroup?: boolean }) {
   const { user } = useAuth();
-  if (expenses.length === 0) return <p className="empty">No expenses yet. Use “Add expense” to record the first one.</p>;
+  if (expenses.length === 0) return <div className="empty"><img className="empty-art" src="/empty-expenses.png" alt="" width="132" height="132" /><p>No expenses yet. Use “Add expense” to record the first one.</p></div>;
   let lastMonth = "";
   return (
     <ul className="expense-list">

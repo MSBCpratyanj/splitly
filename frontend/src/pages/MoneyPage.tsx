@@ -219,7 +219,7 @@ export default function MoneyPage() {
 
           <h3>Personal expenses in {monthLabel(month).split(" ")[0]}</h3>
           {personal.length === 0 ? (
-            <p className="empty">No personal expenses this month. Use “Add personal expense” for things only you paid for, like a haircut or cash spends.</p>
+            <div className="empty"><img className="empty-art" src="/empty-money.png" alt="" width="132" height="132" /><p>No personal expenses this month. Use “Add personal expense” for things only you paid for, like a haircut or cash spends.</p></div>
           ) : (
             <ExpenseList expenses={personal} onOpen={(e) => setModal({ open: e })} showGroup={false} />
           )}

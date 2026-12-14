@@ -1,4 +1,4 @@
-﻿import { GroupIcon } from "../icons";
+import { GroupIcon } from "../icons";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -109,6 +109,7 @@ export default function Dashboard() {
 
       {empty ? (
         <div className="welcome">
+          <img className="empty-art" src="/empty-groups.png" alt="" width="132" height="132" />
           <h2>Start with a group or a friend</h2>
           <p>Make a group for a trip, your flat or a couple, or add one friend. Add what you spend, and Splitly works out who owes whom.</p>
         </div>

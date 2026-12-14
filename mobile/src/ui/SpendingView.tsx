@@ -47,7 +47,7 @@ export function SpendingView({ groupId, groups, version = 0 }: { groupId?: numbe
       {!groupId && groups && <PickerField label="Group" value={groupName} onPress={() => setSheet("group")} />}
 
       {error ? <ErrorView message={error} onRetry={() => setRetry(retry + 1)} /> : !stats ? <Loading /> : Number(stats.total) === 0 ? (
-        <Empty title="No spending yet" body="Your share of expenses shows here, by month and by category." />
+        <Empty art="money" title="No spending yet" body="Your share of expenses shows here, by month and by category." />
       ) : (
         <>
           <View>

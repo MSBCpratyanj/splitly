@@ -16,7 +16,7 @@ export default function Groups() {
     <TabPage title="Groups" refreshing={refreshing} onRefresh={refresh}
              right={<Button small kind="secondary" title="New group" icon={<Plus size={16} color={c.ink} />} onPress={() => router.push("/group/new")} />}>
       {error ? <ErrorView message={error} onRetry={reload} /> : !data ? <Loading /> : data.length === 0 ? (
-        <Empty title="No groups yet" body="Groups are for trips, flats and couples: everyone sees the same expenses and balances."
+        <Empty art="groups" title="No groups yet" body="Groups are for trips, flats and couples: everyone sees the same expenses and balances."
                action={<Button title="Start a group" onPress={() => router.push("/group/new")} />} />
       ) : (
         <Card>

@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { mapSign, formatMap } from "../money";
 import { radius, space, useColors } from "../theme";
 import { Button } from "./Button";
+import { Illustration, type ArtName } from "./Illustration";
 import { Text } from "./Text";
 
 /** White sheet that groups rows, with hairline separators between them. */
@@ -60,10 +61,11 @@ export function BalanceText({ balance, owedText = "owes you", align = "right" }:
   );
 }
 
-export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+export function Empty({ title, body, action, art }: { title: string; body?: string; action?: ReactNode; art?: ArtName }) {
   const c = useColors();
   return (
-    <View style={[styles.empty, { borderColor: c.line }]}>
+    <View style={[styles.empty, { borderColor: c.line }, art && { borderStyle: "solid", borderWidth: 0 }]}>
+      {art ? <Illustration name={art} size={150} /> : null}
       <Text variant="heading" style={{ fontSize: 18, textAlign: "center" }}>{title}</Text>
       {body ? <Text tone="muted" style={{ textAlign: "center" }}>{body}</Text> : null}
       {action}

@@ -1,18 +1,18 @@
 import { router } from "expo-router";
-import { ReceiptText, Scale, Wallet } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { FlatList, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { storage, WELCOME_SEEN } from "@/storage";
-import { radius, space, useColors } from "@/theme";
+import { space, useColors } from "@/theme";
 import { Button } from "@/ui/Button";
+import { Illustration } from "@/ui/Illustration";
 import { Brand } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 
 const SLIDES = [
-  { Icon: ReceiptText, title: "Add a bill in seconds", body: "Split dinners, trips and rent equally, by shares, by percent, or item by item. Splitly does the rounding fairly." },
-  { Icon: Scale, title: "Always know who owes who", body: "Balances update as you go. Settle up with the fewest payments, in cash or with UPI." },
-  { Icon: Wallet, title: "See where your money goes", body: "Your own spends plus your share of groups, with budgets, bills and a monthly summary. Only you see your personal spends." },
+  { art: "welcome-1" as const, title: "Add a bill in seconds", body: "Split dinners, trips and rent equally, by shares, by percent, or item by item. Splitly does the rounding fairly." },
+  { art: "welcome-2" as const, title: "Always know who owes who", body: "Balances update as you go. Settle up with the fewest payments, in cash or with UPI." },
+  { art: "welcome-3" as const, title: "See where your money goes", body: "Your own spends plus your share of groups, with budgets, bills and a monthly summary. Only you see your personal spends." },
 ];
 
 /** Three short slides the first time the app opens. Skippable; never shown again once dismissed. */
@@ -40,8 +40,8 @@ export default function Welcome() {
                 renderItem={({ item, index: i }) => (
                   <View style={{ width, height: height || undefined, paddingHorizontal: space.xl, justifyContent: "center", gap: space.l }}
                         accessible accessibilityLabel={`Slide ${i + 1} of ${SLIDES.length}. ${item.title}. ${item.body}`}>
-                    <View style={{ width: 96, height: 96, borderRadius: radius.l, backgroundColor: c.marigold, alignItems: "center", justifyContent: "center" }}>
-                      <item.Icon size={48} color="#1e2b2f" strokeWidth={1.75} />
+                    <View style={{ alignItems: "center" }}>
+                      <Illustration name={item.art} size={Math.min(width - space.xl * 2, (height || 600) * 0.45, 320)} />
                     </View>
                     <Text variant="title" style={{ fontSize: 32, lineHeight: 38 }}>{item.title}</Text>
                     <Text style={{ fontSize: 18, lineHeight: 27 }} tone="muted">{item.body}</Text>

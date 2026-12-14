@@ -60,7 +60,7 @@ export default function FriendScreen() {
           )}
           <Text variant="small" tone="muted">Everything you share with {f.name}, in groups and outside them.</Text>
           {expenses.error ? <ErrorView message={expenses.error} onRetry={expenses.reload} /> : !expenses.data ? <Loading /> :
-            expenses.data.length === 0 ? <Empty title="Nothing shared yet" body={`Add an expense with ${f.name} to get started.`} /> :
+            expenses.data.length === 0 ? <Empty art="expenses" title="Nothing shared yet" body={`Add an expense with ${f.name} to get started.`} /> :
               <ExpenseList expenses={expenses.data} />}
           {sign === 0 && <Button kind="link" title={`Remove ${f.name} from friends`} onPress={remove} />}
         </ScrollView>

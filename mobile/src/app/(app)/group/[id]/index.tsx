@@ -68,7 +68,7 @@ export default function GroupScreen() {
 
           {tab === "bills" ? <Bills groupId={id} toast={toast} /> : tab === "notes" ? <Whiteboard groupId={id} /> : tab === "spending" ? <SpendingView groupId={Number(id)} /> : tab === "expenses" ? (
             expenses.error ? <ErrorView message={expenses.error} onRetry={expenses.reload} /> : !expenses.data ? <Loading /> :
-              expenses.data.length === 0 ? <Empty title="No expenses yet" body="Tap Add expense to record the first one." /> :
+              expenses.data.length === 0 ? <Empty art="expenses" title="No expenses yet" body="Tap Add expense to record the first one." /> :
                 <ExpenseList expenses={expenses.data} showGroup={false} />
           ) : (
             <>

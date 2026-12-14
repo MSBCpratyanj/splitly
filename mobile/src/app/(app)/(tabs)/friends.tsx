@@ -15,7 +15,7 @@ export default function Friends() {
     <TabPage title="Friends" refreshing={refreshing} onRefresh={refresh}
              right={<Button small kind="secondary" title="Add friend" icon={<UserPlus size={16} color={c.ink} />} onPress={() => router.push("/friend/new")} />}>
       {error ? <ErrorView message={error} onRetry={reload} /> : !data ? <Loading /> : data.length === 0 ? (
-        <Empty title="No friends yet" body="Add someone you share costs with. If they're not on Splitly, we'll email them an invite."
+        <Empty art="groups" title="No friends yet" body="Add someone you share costs with. If they're not on Splitly, we'll email them an invite."
                action={<Button title="Add a friend" onPress={() => router.push("/friend/new")} />} />
       ) : (
         <Card>

@@ -48,3 +48,5 @@ services:
         value: "22"
       - key: VITE_API_URL          # the API's address, e.g. https://splitly-api.onrender.com
         sync: false
+      - key: VITE_SITE_URL         # this website's own address, e.g. https://splitly-web.onrender.com (link previews)
+        sync: false

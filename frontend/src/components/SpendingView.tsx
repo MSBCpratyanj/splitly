@@ -86,7 +86,7 @@ export default function SpendingView({ groupId, groups, version = 0 }: { groupId
             <p className="muted small">Not included, because there's no exchange rate yet: {stats.skipped_currencies.join(", ")}.</p>
           )}
           {Number(stats.total) === 0 ? (
-            <p className="empty">No spending in this period. Expenses you're part of show up here.</p>
+            <div className="empty"><img className="empty-art" src="/empty-money.png" alt="" width="132" height="132" /><p>No spending in this period. Expenses you're part of show up here.</p></div>
           ) : (
             <div className="chart-grid">
               <section className="sheet chart-card">

@@ -105,7 +105,7 @@ export default function Home() {
         )}
 
         {empty ? (
-          <Empty title="Start with a group or a friend" body="Make a group for a trip, your flat or a couple, or add one friend. Then add what you spend."
+          <Empty art="groups" title="Start with a group or a friend" body="Make a group for a trip, your flat or a couple, or add one friend. Then add what you spend."
                  action={<View style={{ flexDirection: "row", gap: 16 }}><Text tone="link" onPress={() => router.push("/group/new")}>New group</Text><Text tone="link" onPress={() => router.push("/friend/new")}>Add friend</Text></View>} />
         ) : (
           <>
