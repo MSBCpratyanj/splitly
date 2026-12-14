@@ -348,11 +348,11 @@ export function SettleUpForm({ people, groupId, suggestion, existing, onDone }: 
           Amount
           <input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus />
         </label>
-        <label>
-          Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-        </label>
       </div>
+      <label>
+        Date
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+      </label>
       <p className="muted small">This only records a payment you made outside Splitly, such as cash or UPI. No money is moved.</p>
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={busy || from === to}>
