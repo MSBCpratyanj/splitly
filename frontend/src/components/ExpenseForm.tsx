@@ -29,10 +29,12 @@ interface Props {
   copyOf?: Expense;
   /** A private spend (Splitly Money): only you, no split. */
   personal?: boolean;
+  /** Keep copyOf's date (moving a spend into a group) instead of today's (Duplicate). */
+  keepDate?: boolean;
   onDone: (e: Expense) => void;
 }
 
-export default function ExpenseForm({ people, groupId, group, existing, copyOf, personal: personalProp, onDone }: Props) {
+export default function ExpenseForm({ people, groupId, group, existing, copyOf, personal: personalProp, keepDate, onDone }: Props) {
   const { user: me } = useAuth();
   const defaultCurrency = me?.default_currency ?? "INR";
   const base = existing ?? copyOf;
@@ -43,7 +45,7 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
   const [description, setDescription] = useState(base?.description ?? "");
   const [cost, setCost] = useState(base ? String(Number(base.cost)) : "");
   const [currency, setCurrency] = useState(base?.currency ?? defaultCurrency);
-  const [date, setDate] = useState(existing?.date ?? today()); // a duplicate is dated today
+  const [date, setDate] = useState(existing?.date ?? (keepDate && copyOf ? copyOf.date : today())); // a duplicate is dated today
   const [category, setCategory] = useState(base?.category ?? "general");
   const [notes, setNotes] = useState(base?.notes ?? "");
   const [splitType, setSplitType] = useState<SplitType>(base?.split_type ?? groupDefault?.default_split_type ?? "equal");

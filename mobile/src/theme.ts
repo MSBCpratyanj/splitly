@@ -1,5 +1,5 @@
 /** Same palette and type as the website (frontend/DESIGN.md), light and dark. */
-import { useColorScheme } from "react-native";
+import { useThemePref } from "./themePref";
 
 export const light = {
   ink: "#1e2b2f", ink2: "#33444a", paper: "#f3f5f2", sheet: "#ffffff", line: "#dde3de", lineSoft: "#eaeeea",
@@ -13,7 +13,7 @@ export const dark: typeof light = {
 };
 export type Colors = typeof light;
 
-export const useColors = (): Colors => (useColorScheme() === "dark" ? dark : light);
+export const useColors = (): Colors => (useThemePref().scheme === "dark" ? dark : light);
 
 export const font = {
   display: "BricolageGrotesque_700Bold",

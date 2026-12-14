@@ -10,11 +10,16 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/auth";
+import { ThemePrefProvider, useThemePref } from "@/themePref";
+import { useColors } from "@/theme";
+import { ToastProvider } from "@/ui/Toast";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function Routes() {
   const { user, loading } = useAuth();
+  const c = useColors();
+  const { scheme } = useThemePref();
   const [fontsLoaded] = useFonts({
     AtkinsonHyperlegibleNext_400Regular,
     AtkinsonHyperlegibleNext_500Medium,
@@ -30,7 +35,9 @@ function Routes() {
   if (!fontsLoaded || loading) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <>
+    <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
       {/* Signed out: only the auth screens exist. Signed in: only the app. Links to the wrong side are ignored. */}
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="(app)" />
@@ -39,16 +46,20 @@ function Routes() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="auto" />
-        <Routes />
-      </AuthProvider>
+      <ThemePrefProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <Routes />
+          </ToastProvider>
+        </AuthProvider>
+      </ThemePrefProvider>
     </SafeAreaProvider>
   );
 }

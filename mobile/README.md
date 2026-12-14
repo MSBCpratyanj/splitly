@@ -23,6 +23,15 @@ Native Android and iPhone app for Splitly, using the same back end as the websit
 
 Later features (push notifications, biometric lock, camera) need a *development build* instead of Expo Go.
 
+## Preview in a browser (development only)
+
+```powershell
+npx expo start --web --port 8081
+```
+
+Same screens, rendered in the browser; good for quick checks. The back end must allow `http://localhost:8081`
+(it does by default in development). Native-only bits (date picker dialogs, secure storage) use simple web stand-ins.
+
 ## Checks
 
 ```powershell

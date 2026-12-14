@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
-import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { storage } from "./storage";
 
 const TOKEN_KEY = "splitly_token";
 
@@ -13,9 +13,9 @@ export const API_URL = (
 
 // The token lives in the phone's secure storage (Keychain on iPhone, Keystore on Android), never in plain storage.
 export const tokenStore = {
-  get: () => SecureStore.getItemAsync(TOKEN_KEY),
-  set: (t: string) => SecureStore.setItemAsync(TOKEN_KEY, t),
-  clear: () => SecureStore.deleteItemAsync(TOKEN_KEY),
+  get: () => storage.get(TOKEN_KEY),
+  set: (t: string) => storage.set(TOKEN_KEY, t),
+  clear: () => storage.remove(TOKEN_KEY),
 };
 
 export class ApiError extends Error {

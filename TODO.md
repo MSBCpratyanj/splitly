@@ -92,48 +92,48 @@ Goal: one place for everything you spend: private spends plus your share of grou
 ## Mobile app (React Native + Expo, folder `mobile/`)
 
 Goal: a real native-feeling app (Android + iPhone) using the same back end and API as the website.
-Legend: **Built** = written, type-checked and bundles for Android, but not yet run on a real phone or emulator · WIP = in progress · Todo = not started · Later = needs a decision or outside service. (A screen only becomes **Done** after it has been tried on a device.)
+Legend: **Previewed** = built and checked by hand in the web preview of the app (same code, not yet on a real phone) · **Built** = written, type-checked and bundles for Android, not yet looked at · WIP = in progress · Todo = not started · Later = needs a decision or outside service. (A screen becomes **Done** only after it's been tried on a real phone.)
 
 **Screen table** (Phase = build order; Web = already exists on the website, so the API is ready)
 
 | # | Screen | Area | Phase | Web | Status |
 |---|---|---|---|---|---|
-| 1 | Splash / loading | Auth | 1 | - | Built |
+| 1 | Splash / loading | Auth | 1 | - | Previewed |
 | 2 | Welcome (intro slides) | Auth | 1 | - | Todo |
-| 3 | Login | Auth | 1 | Yes | Built |
+| 3 | Login | Auth | 1 | Yes | Previewed |
 | 4 | Register (create account) | Auth | 1 | Yes | Built |
 | 5 | Register from invite link | Auth | 1 | Yes | Built |
 | 6 | Forgot password | Auth | 1 | Yes | Built |
 | 7 | Reset password (from email link) | Auth | 1 | Yes | Built |
 | 8 | Magic login (from email link) | Auth | 1 | Yes | Built |
 | 9 | Check your email (claim invited account) | Auth | 1 | Yes | Built |
-| 10 | Google sign-in button | Auth | 2 | Yes | Todo |
-| 11 | Home / Dashboard (balances, you owe / owed) | Tabs | 2 | Yes | Todo |
-| 12 | Groups list | Tabs | 2 | Yes | Todo |
-| 13 | Friends list | Tabs | 2 | Yes | Todo |
-| 14 | Activity feed + unread badge | Tabs | 2 | Yes | Todo |
+| 10 | Google sign-in button (needs Google client IDs + a development build) | Auth | 2 | Yes | Later |
+| 11 | Home / Dashboard (balances, you owe / owed) | Tabs | 2 | Yes | Previewed |
+| 12 | Groups list | Tabs | 2 | Yes | Previewed |
+| 13 | Friends list | Tabs | 2 | Yes | Previewed |
+| 14 | Activity feed + unread badge | Tabs | 2 | Yes | Built |
 | 15 | Money overview | Tabs | 3 | Yes | Todo |
-| 16 | Profile / More menu | Tabs | 2 | Yes | Todo |
-| 17 | New group | Groups | 2 | Yes | Todo |
-| 18 | Group detail: Expenses | Groups | 2 | Yes | Todo |
-| 19 | Group detail: Balances and suggested payments | Groups | 2 | Yes | Todo |
+| 16 | Profile / More menu | Tabs | 2 | Yes | Previewed |
+| 17 | New group | Groups | 2 | Yes | Built |
+| 18 | Group detail: Expenses | Groups | 2 | Yes | Previewed |
+| 19 | Group detail: Balances and suggested payments | Groups | 2 | Yes | Previewed |
 | 20 | Group detail: Bills | Groups | 3 | Yes | Todo |
 | 21 | Group detail: Notes (whiteboard) | Groups | 3 | Yes | Todo |
 | 22 | Group detail: Spending charts | Groups | 3 | Yes | Todo |
 | 23 | Group settings (rename, members, default split, leave, delete) | Groups | 3 | Yes | Todo |
-| 24 | Add member to group | Groups | 2 | Yes | Todo |
+| 24 | Add member to group | Groups | 2 | Yes | Built |
 | 25 | Group invite link (share) | Groups | 3 | Yes | Todo |
 | 26 | Join group (from invite link) | Groups | 3 | Yes | Todo |
-| 27 | Add friend | Friends | 2 | Yes | Todo |
-| 28 | Friend detail (shared expenses, balance) | Friends | 2 | Yes | Todo |
-| 29 | Add expense (equal / exact / percent / shares / adjustment) | Expenses | 2 | Yes | Todo |
+| 27 | Add friend | Friends | 2 | Yes | Built |
+| 28 | Friend detail (shared expenses, balance) | Friends | 2 | Yes | Built |
+| 29 | Add expense (equal / exact / percent / shares / adjustment) | Expenses | 2 | Yes | Previewed |
 | 30 | Add expense: itemized split | Expenses | 3 | Yes | Todo |
-| 31 | Pick who paid / multiple payers | Expenses | 2 | Yes | Todo |
-| 32 | Pick category (with suggestion) | Expenses | 2 | Yes | Todo |
-| 33 | Expense detail (shares, comments, history) | Expenses | 2 | Yes | Todo |
+| 31 | Pick who paid / multiple payers | Expenses | 2 | Yes | Built |
+| 32 | Pick category (with suggestion) | Expenses | 2 | Yes | Previewed |
+| 33 | Expense detail (shares, comments, history) | Expenses | 2 | Yes | Previewed |
 | 34 | Edit / duplicate expense | Expenses | 3 | Yes | Todo |
 | 35 | Receipt: take photo / attach / view | Expenses | 3 | Yes | Todo |
-| 36 | Settle up (record payment) | Payments | 2 | Yes | Todo |
+| 36 | Settle up (record payment) | Payments | 2 | Yes | Previewed |
 | 37 | Pay with UPI (opens UPI app) | Payments | 3 | Yes | Todo |
 | 38 | Remind someone | Payments | 3 | Yes | Todo |
 | 39 | Search all expenses | Tools | 3 | Yes | Todo |
@@ -144,10 +144,10 @@ Legend: **Built** = written, type-checked and bundles for Android, but not yet r
 | 44 | Import statement: pick CSV | Money | 4 | Yes | Todo |
 | 45 | Import statement: review rows | Money | 4 | Yes | Todo |
 | 46 | Accounts (banks, cards) and transfers | Money | Later | No | Later |
-| 47 | Edit profile (name, currency, UPI ID, photo) | Profile | 2 | Yes | Todo |
-| 48 | Change password | Profile | 2 | Yes | Todo |
+| 47 | Edit profile (name, currency, UPI ID, photo) | Profile | 2 | Yes | Built |
+| 48 | Change password | Profile | 2 | Yes | Built |
 | 49 | Notification settings | Profile | 3 | Yes | Todo |
-| 50 | Appearance (light / dark / system) | Profile | 2 | Yes | Todo |
+| 50 | Appearance (light / dark / system) | Profile | 2 | Yes | Previewed |
 | 51 | App lock (PIN / fingerprint / face) | Profile | 4 | No | Todo |
 | 52 | Push notifications (permission + tap to open) | System | 4 | No | Later |
 | 53 | Offline view and retry banner | System | 4 | No | Todo |
@@ -156,11 +156,13 @@ Legend: **Built** = written, type-checked and bundles for Android, but not yet r
 
 **How much is built:** see the count line below; it is updated whenever a screen changes status.
 
-**Mobile build progress:** 8 of 55 screens built (Phase 1: splash, login, register, register from invite, forgot password, reset password, magic login, check-your-email); 0 tried on a device yet. 47 to go.
+**Mobile build progress:** 27 of 55 screens built (Phases 1 and 2): 13 previewed by hand in the web preview, 14 built but not yet looked at, 0 tried on a real phone. Google sign-in (10) is waiting on Google client IDs. 27 to go (Phases 3-4).
 
 **Mobile engineering tasks**
 - [x] Expo project, TypeScript, Expo Router navigation, secure token storage, API client (`mobile/`)
-- [~] Shared look: colours, fonts and dark mode done (`mobile/src/theme.ts`, `mobile/src/ui/`); shared icons and list/card components still to do
+- [x] Shared look: colours, fonts, dark mode, icons, list rows, sheets, toasts (`mobile/src/theme.ts`, `mobile/src/ui/`)
+- [x] Web preview for development (`npx expo start --web`), so screens can be checked without a phone
+- [ ] Move shared code (money math, categories, types) into one package used by website and app; today `mobile/src/money.ts`, `categories.ts`, `types.ts` are copies
 - [ ] Deep links: `splitly://reset-password`, `magic-login`, `register?invite=`, `join/<token>`
 - [ ] Point the app at a deployed server (needs hosting + HTTPS; a phone can't reach `localhost`)
 - [ ] Development build for real phones (needed for push, biometrics, camera)

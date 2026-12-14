@@ -1,5 +1,20 @@
 import { Stack } from "expo-router";
+import { useColors } from "@/theme";
 
+/** Signed-in app: the tab bar, plus detail screens and forms pushed on top. Forms slide up like sheets. */
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const c = useColors();
+  const modal = { presentation: "modal" as const, animation: "slide_from_bottom" as const };
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="group/new" options={modal} />
+      <Stack.Screen name="group/[id]/add-member" options={modal} />
+      <Stack.Screen name="friend/new" options={modal} />
+      <Stack.Screen name="expense/new" options={modal} />
+      <Stack.Screen name="settle" options={modal} />
+      <Stack.Screen name="profile/edit" options={modal} />
+      <Stack.Screen name="profile/password" options={modal} />
+    </Stack>
+  );
 }

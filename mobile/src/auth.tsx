@@ -12,6 +12,8 @@ interface AuthState {
   /** Use the {token, user} answer of reset / magic-login / change-password. */
   acceptAuth: (r: AuthResult) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replace the signed-in user's details after a profile change. */
+  setUser: (u: Me) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -63,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, acceptAuth, logout }), [user, loading, login, register, acceptAuth, logout]);
+  const value = useMemo(() => ({ user, loading, login, register, acceptAuth, logout, setUser }), [user, loading, login, register, acceptAuth, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

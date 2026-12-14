@@ -63,6 +63,7 @@ export default function SplitWithDialog({ title, template, onDone, onClose }: {
         group={target.group}
         copyOf={{ ...template, group: target.group?.id ?? null, shares: [], is_personal: false }}
         personal={false}
+        keepDate
         onDone={onDone}
       />
     </Modal>
