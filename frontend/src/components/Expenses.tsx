@@ -126,6 +126,14 @@ export function ExpenseDetail({ expense, people, onChanged, onClose }: { expense
     );
   }
 
+  if (mode === "edit" && expense.is_payment) {
+    return (
+      <Modal title="Edit payment" onClose={onClose}>
+        <SettleUpForm people={people} groupId={expense.group} existing={expense} onDone={() => { onChanged(); toast("Payment updated"); }} />
+      </Modal>
+    );
+  }
+
   if (mode !== "view") {
     return (
       <Modal title={mode === "edit" ? "Edit expense" : "Duplicate expense"} onClose={onClose} wide>
@@ -224,6 +232,11 @@ export function ExpenseDetail({ expense, people, onChanged, onClose }: { expense
           </button>
         ) : (
           <>
+            {expense.is_payment && (
+              <button className="btn" onClick={() => setMode("edit")}>
+                <Pencil size={15} aria-hidden="true" /> Edit payment
+              </button>
+            )}
             {!expense.is_payment && (
               <>
                 <button className="btn" onClick={() => setMode("edit")}>
@@ -276,13 +289,19 @@ export interface SettleSuggestion {
   currency: string;
 }
 
-export function SettleUpForm({ people, groupId, suggestion, onDone }: { people: User[]; groupId: number | null; suggestion?: SettleSuggestion; onDone: () => void }) {
+/** Record a payment, or (with `existing`) correct one that was recorded wrongly. */
+export function SettleUpForm({ people, groupId, suggestion, existing, onDone }: {
+  people: User[]; groupId: number | null; suggestion?: SettleSuggestion; existing?: Expense; onDone: () => void;
+}) {
   const { user: me } = useAuth();
   const others = people.filter((p) => p.id !== me!.id);
-  const [from, setFrom] = useState(suggestion?.from_user ?? me!.id);
-  const [to, setTo] = useState(suggestion?.to_user ?? others[0]?.id);
-  const [amount, setAmount] = useState(suggestion ? String(Number(suggestion.amount)) : "");
-  const [currency, setCurrency] = useState(suggestion?.currency ?? "INR");
+  const paidBy = existing?.shares.find((s) => Number(s.paid_share) > 0)?.user.id;
+  const paidTo = existing?.shares.find((s) => Number(s.owed_share) > 0)?.user.id;
+  const [from, setFrom] = useState(paidBy ?? suggestion?.from_user ?? me!.id);
+  const [to, setTo] = useState(paidTo ?? suggestion?.to_user ?? others[0]?.id);
+  const [amount, setAmount] = useState(existing ? String(Number(existing.cost)) : suggestion ? String(Number(suggestion.amount)) : "");
+  const [currency, setCurrency] = useState(existing?.currency ?? suggestion?.currency ?? "INR");
+  const [date, setDate] = useState(existing?.date ?? new Date().toISOString().slice(0, 10));
   const { busy, error, run } = useSubmit();
 
   return (
@@ -291,10 +310,9 @@ export function SettleUpForm({ people, groupId, suggestion, onDone }: { people: 
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await api("/payments/", {
-            method: "POST",
-            body: { group: groupId, from_user: from, to_user: to, amount, currency, date: new Date().toISOString().slice(0, 10) },
-          });
+          const body = { group: groupId, from_user: from, to_user: to, amount, currency, date, notes: existing?.notes ?? "" };
+          if (existing) await api(`/expenses/${existing.id}/`, { method: "PUT", body });
+          else await api("/payments/", { method: "POST", body });
           onDone();
         });
       }}
@@ -330,11 +348,15 @@ export function SettleUpForm({ people, groupId, suggestion, onDone }: { people: 
           Amount
           <input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus />
         </label>
+        <label>
+          Date
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </label>
       </div>
       <p className="muted small">This only records a payment you made outside Splitly, such as cash or UPI. No money is moved.</p>
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={busy || from === to}>
-        {busy ? "Saving…" : "Record payment"}
+        {busy ? "Saving…" : existing ? "Save changes" : "Record payment"}
       </button>
     </form>
   );

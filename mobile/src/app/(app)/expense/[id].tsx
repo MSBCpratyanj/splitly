@@ -125,7 +125,9 @@ export default function ExpenseScreen() {
               <View style={{ flex: 1 }}><Button kind="secondary" small title="Duplicate" icon={<Copy size={16} color={c.ink} />} onPress={() => router.push(`/expense/new?copy=${e.id}`)} /></View>
             </View>
           )}
-          {e.is_payment && !e.deleted_at && <Text variant="small" tone="muted">To change a payment, delete it and record it again.</Text>}
+          {e.is_payment && !e.deleted_at && (
+            <Button kind="secondary" small title="Edit payment" icon={<Pencil size={16} color={c.ink} />} onPress={() => router.push(`/settle?edit=${e.id}`)} />
+          )}
           {e.repeat_interval !== "never" && e.next_repeat_date && (
             <Text variant="small" tone="muted">Repeats {e.repeat_interval}. Next copy on {new Date(e.next_repeat_date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.</Text>
           )}

@@ -14,20 +14,19 @@ export default function MagicLogin() {
   const { uid, token } = useLocalSearchParams<{ uid?: string; token?: string }>();
   const { acceptAuth } = useAuth();
   const c = useColors();
-  const [error, setError] = useState("");
+  const [failure, setError] = useState("");
+
   const tried = useRef(false); // the link works once; don't spend it twice if the screen re-renders
 
+  const incomplete = !uid || !token;
+  const error = incomplete ? "This login link is incomplete. Ask for a new one." : failure;
   useEffect(() => {
-    if (tried.current) return;
-    if (!uid || !token) {
-      setError("This login link is incomplete. Ask for a new one.");
-      return;
-    }
+    if (tried.current || incomplete) return;
     tried.current = true;
     api<AuthResult>("/auth/magic-login/", { method: "POST", auth: false, body: { uid, token } })
       .then(acceptAuth)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not log you in."));
-  }, [uid, token, acceptAuth]);
+  }, [uid, token, acceptAuth, incomplete]);
 
   return (
     <Screen>

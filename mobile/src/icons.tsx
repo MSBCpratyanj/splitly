@@ -2,6 +2,7 @@ import {
   Banknote, BellRing, Car, Clapperboard, FileText, FolderPlus, Heart, HeartPulse, House, Lightbulb, LogOut, MessageCircle,
   Package, Pencil, Plane, Plus, Repeat, RotateCcw, Settings, ShoppingBag, ShoppingCart, StickyNote, Trash2, UserMinus,
   Tag, UserPlus, Users, UtensilsCrossed, type LucideIcon } from "lucide-react-native";
+import { isMyCategory } from "./categories";
 import { useColors } from "./theme";
 
 /** Same icon choices as the website (frontend/src/icons.tsx). */
@@ -19,7 +20,9 @@ const ACTIVITY: Record<string, LucideIcon> = {
 
 export function CategoryIcon({ category, payment, size = 20, color }: { category: string; payment?: boolean; size?: number; color?: string }) {
   const c = useColors();
-  const Icon = payment ? Banknote : category.startsWith("my/") ? Tag : (CATEGORY[category.split("/")[0]] ?? FileText);
+  // Your own categories get a tag; someone else's look like Other.
+  const key = category.startsWith("my/") ? (isMyCategory(category) ? "" : "other") : category.split("/")[0];
+  const Icon = payment ? Banknote : key === "" ? Tag : (CATEGORY[key] ?? FileText);
   return <Icon size={size} color={color ?? (payment ? c.jade : c.ink2)} strokeWidth={1.75} />;
 }
 export function GroupIcon({ type, size = 20, color }: { type: string; size?: number; color?: string }) {

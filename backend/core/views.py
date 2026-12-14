@@ -9,7 +9,6 @@ from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, permissions, status, viewsets
-from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import MethodNotAllowed, NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
@@ -21,7 +20,7 @@ import logging
 from django.contrib.auth.models import update_last_login
 
 from . import emails, history, rates, services
-from .models import Activity, Comment, Expense, ExpenseItem, Friendship, Group, GroupMember, Profile
+from .models import AuthToken, Activity, Comment, Expense, ExpenseItem, Friendship, Group, GroupMember, Profile
 from .serializers import (
     ActivitySerializer,
     ChangePasswordSerializer,
@@ -52,7 +51,8 @@ log = logging.getLogger(__name__)
 
 def _auth_response(user, code=status.HTTP_200_OK):
     update_last_login(None, user)  # also makes old magic links / reset links stop working
-    token, _ = Token.objects.get_or_create(user=user)
+    # A new login for this device; other devices keep their own.
+    token = AuthToken.issue(user)
     return Response({"token": token.key, "user": MeSerializer(user).data}, status=code)
 
 
@@ -142,8 +142,16 @@ def change_password(request):
         raise ValidationError({"current_password": "That's not your current password."})
     request.user.set_password(s.validated_data["new_password"])
     request.user.save(update_fields=["password"])
-    Token.objects.filter(user=request.user).delete()  # log out every other device
+    AuthToken.objects.filter(user=request.user).delete()  # log out every device; this one gets a fresh login below
     return _auth_response(request.user)
+
+
+@api_view(["POST"])
+def logout(request):
+    """End this device's login only (the website and your other phones stay logged in)."""
+    if isinstance(request.auth, AuthToken):
+        request.auth.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @api_view(["POST"])
@@ -170,7 +178,7 @@ def password_reset_confirm(request):
         raise ValidationError({"detail": "This reset link is invalid or has expired. Ask for a new one."})
     user.set_password(password)
     user.save(update_fields=["password"])
-    Token.objects.filter(user=user).delete()
+    AuthToken.objects.filter(user=user).delete()
     return _auth_response(user)
 
 
@@ -537,7 +545,9 @@ class ExpenseViewSet(RecurringFirstMixin, viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         expense = self.get_object()
         if expense.is_payment:
-            raise ValidationError({"detail": "Payments can't be edited. Delete it and record a new one."})
+            if expense.deleted_at:
+                raise ValidationError({"detail": "Restore this payment before editing it."})
+            return _edit_payment(request, expense, self._read)
         if expense.deleted_at:
             raise ValidationError({"detail": "Restore this expense before editing it."})
         if bool(request.data.get("is_personal")) != expense.is_personal:
@@ -546,6 +556,7 @@ class ExpenseViewSet(RecurringFirstMixin, viewsets.ModelViewSet):
         self._before_people = set(expense.shares.values_list("user_id", flat=True))
         self._before_snapshot = history.snapshot(expense)
         s = self.get_serializer(data=request.data)
+        s.context["existing_category"] = expense.category  # see ExpenseWriteSerializer.validate
         s.is_valid(raise_exception=True)
         return self._save(s, expense)
 
@@ -646,6 +657,38 @@ def record_payment(request):
                               f"{name_of(payer)} paid {name_of(receiver)} {services.money_text(d['amount'], d['currency'])}",
                               group=expense.group, expense=expense)
     return Response(ExpenseReadSerializer(expense, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+def _edit_payment(request, payment, read):
+    """Change a recorded payment: who paid whom, amount, currency, date, notes. It stays in the same group.
+    Only the payer or the receiver (before and after the change) may edit it."""
+    before_people = set(payment.shares.values_list("user_id", flat=True))
+    if request.user.pk not in before_people:
+        raise ValidationError({"detail": "Only the two people in a payment can change it."})
+    data = request.data.copy()  # works for JSON and form posts
+    data["group"] = payment.group_id
+    s = PaymentSerializer(data=data, context={"request": request})
+    s.is_valid(raise_exception=True)
+    d = s.validated_data
+    if not payment.group_id:
+        other = d["to_user"] if d["from_user"] == request.user.pk else d["from_user"]
+        if other not in Friendship.friend_ids(request.user):
+            raise ValidationError({"detail": "You can only settle up with friends."})
+    before = history.snapshot(payment)
+    with transaction.atomic():
+        payment.cost, payment.currency, payment.date, payment.notes = d["amount"], d["currency"], d["date"], d["notes"]
+        payment.save(update_fields=["cost", "currency", "date", "notes", "updated_at"])
+        services.save_expense_shares(payment, {d["to_user"]: d["amount"]}, {d["from_user"]: d["amount"]}, {})
+        changes = history.diff(before, history.snapshot(payment))
+        if changes:
+            services.log_revision(payment, request.user, "updated", changes)
+            payer, receiver = User.objects.get(pk=d["from_user"]), User.objects.get(pk=d["to_user"])
+            services.log_activity(request.user, "expense_updated",
+                                  f"{name_of(request.user)} changed a payment: {name_of(payer)} paid {name_of(receiver)} "
+                                  f"{services.money_text(d['amount'], d['currency'])}",
+                                  group=payment.group, expense=payment, involved=before_people)
+    payment.refresh_from_db()
+    return Response(read(payment))
 
 
 # ---------- group invite links ----------

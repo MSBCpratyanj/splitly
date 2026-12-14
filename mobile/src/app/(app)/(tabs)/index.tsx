@@ -1,9 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { Bell, Search } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { api } from "@/api";
-import { View } from "react-native";
 import { useAuth } from "@/auth";
 import { useApi } from "@/hooks";
 import { GroupIcon } from "@/icons";

@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { CATEGORY_TREE } from "../categories";
-import { createOwnCategory, useOwnCategories } from "../ownCategories";
+import { CATEGORY_TREE, setOwnCategories, type OwnCategory } from "../categories";
+import { createOwnCategory, loadOwnCategories, useOwnCategories } from "../ownCategories";
 import { CategoryBars } from "../components/Charts";
 import ExpenseForm from "../components/ExpenseForm";
 import { ExpenseDetail, ExpenseList } from "../components/Expenses";
@@ -58,7 +58,7 @@ export default function MoneyPage() {
   const [data, setData] = useState<Summary | null>(null);
   const [personal, setPersonal] = useState<Expense[]>([]);
   const [incomes, setIncomes] = useState<Income[]>([]);
-  const [modal, setModal] = useState<null | "add" | { budget?: Budget | "new" } | { open: Expense } | { income?: Income | "new" }>(null);
+  const [modal, setModal] = useState<null | "add" | "categories" | { budget?: Budget | "new" } | { open: Expense } | { income?: Income | "new" }>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -157,7 +157,10 @@ export default function MoneyPage() {
             <section>
               <h3>
                 Budgets
-                <button className="link" onClick={() => setModal({ budget: "new" })}>Set a budget</button>
+                <span className="row-tight">
+                  <button className="link" onClick={() => setModal("categories")}>Your categories</button>
+                  <button className="link" onClick={() => setModal({ budget: "new" })}>Set a budget</button>
+                </span>
               </h3>
               <div className="sheet">
                 {data.budgets.length === 0 && (
@@ -227,6 +230,11 @@ export default function MoneyPage() {
         <Modal title="Add a personal expense" onClose={() => setModal(null)} wide>
           <p className="muted small">Only you can see this. It counts towards your Money totals and budgets, not anyone's balance.</p>
           <ExpenseForm people={[user!]} groupId={null} personal onDone={changed} />
+        </Modal>
+      )}
+      {modal === "categories" && (
+        <Modal title="Your categories" onClose={() => { setModal(null); load(); }}>
+          <OwnCategoriesManager />
         </Modal>
       )}
       {modal && typeof modal === "object" && "budget" in modal && (
@@ -324,7 +332,7 @@ function BudgetForm({ existing, currency, taken, onDone }: { existing?: Budget; 
         <label>
           Category name
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required placeholder="e.g. Pets, Gym, Gifts" />
-          <span className="muted small">Only you see it. Use it on your personal spends; this limit counts those.</span>
+          <span className="muted small">Only you see its name (others see "Other"). The limit counts your personal spends and your share of group expenses in it.</span>
         </label>
       )}
       <label>
@@ -402,5 +410,71 @@ function IncomeForm({ existing, currency, onDone }: { existing?: Income; currenc
         {existing && <button type="button" className="btn danger" onClick={remove}><Trash2 size={15} aria-hidden="true" /> Delete</button>}
       </div>
     </form>
+  );
+}
+
+/** Add, rename and delete your own categories. Only you see their names; on shared expenses others see "Other". */
+function OwnCategoriesManager() {
+  const own = useOwnCategories();
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const attempt = async (fn: () => Promise<void>) => {
+    setError("");
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  };
+  const add = () => attempt(async () => {
+    await createOwnCategory(newName);
+    setNewName("");
+  });
+  const rename = (oc: OwnCategory) => attempt(async () => {
+    const saved = await api<OwnCategory>(`/my-categories/${oc.id}/`, { method: "PATCH", body: { name } });
+    setOwnCategories(own.map((x) => (x.id === oc.id ? saved : x)));
+    setEditing(null);
+  });
+  const remove = (oc: OwnCategory) => attempt(async () => {
+    if (!confirm(`Delete "${oc.name}"? Its expenses move to General${oc.budget ? " and its monthly limit is removed" : ""}.`)) return;
+    await api(`/my-categories/${oc.id}/`, { method: "DELETE" });
+    await loadOwnCategories();
+  });
+  return (
+    <div className="form">
+      <p className="muted small">Only you see these names. On shared expenses, everyone else sees "Other". Set a limit for any of them with "Set a budget".</p>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) add(); }}>
+        <input className="grow" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40} placeholder="New category, e.g. Pets" aria-label="New category name" />
+        <button className="btn" disabled={!newName.trim()}>Add</button>
+      </form>
+      {own.length === 0 && <p className="empty-line">None yet.</p>}
+      <div className="sheet">
+        {own.map((oc) => (
+          <div key={oc.id} className="person-row">
+            {editing === oc.id ? (
+              <form className="row grow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename(oc); }}>
+                <input className="grow" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus aria-label={`New name for ${oc.name}`} />
+                <button className="btn small" disabled={!name.trim()}>Save</button>
+                <button type="button" className="link small" onClick={() => setEditing(null)}>Cancel</button>
+              </form>
+            ) : (
+              <>
+                <span className="person"><CategoryIcon category={oc.key} size={16} />
+                  <span><strong className="block">{oc.name}</strong>
+                    <span className="muted small">{oc.budget ? `Limit ${formatMoney(oc.budget.amount, oc.budget.currency)} a month` : "No limit"}</span></span>
+                </span>
+                <span className="budget-actions">
+                  <button className="icon-btn" onClick={() => { setEditing(oc.id); setName(oc.name); }} aria-label={`Rename ${oc.name}`}><Pencil size={15} /></button>
+                  <button className="icon-btn" onClick={() => remove(oc)} aria-label={`Delete ${oc.name}`}><Trash2 size={15} /></button>
+                </span>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+    </div>
   );
 }

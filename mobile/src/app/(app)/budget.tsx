@@ -75,7 +75,7 @@ export default function BudgetForm() {
       {!editing && (
         <View style={{ gap: space.s }}>
           <Text variant="label" tone="muted">For</Text>
-          <Choice label="A new category of my own" detail="Only you see it. Use it on your personal spends." selected={category === NEW}
+          <Choice label="A new category of my own" detail="Only you see its name. Use it on any expense." selected={category === NEW}
                   onPress={() => setCategory(NEW)} left={<Plus size={20} color={c.link} />} />
           {own.length > 0 && <Text variant="label" tone="muted" style={{ marginTop: space.s }}>Your categories</Text>}
           {own.map((oc) => option(oc.key, oc.name, <CategoryIcon category={oc.key} />))}
@@ -85,9 +85,7 @@ export default function BudgetForm() {
         </View>
       )}
       <Text variant="small" tone="muted">
-        {category === NEW || category.startsWith("my/")
-          ? "Counts the personal spends you put in this category, each month."
-          : "Counts your personal spends plus your share of group expenses, each month."}
+        Counts your personal spends plus your share of group expenses in it, each month.
       </Text>
       {!editing && own.length > 0 && <Button kind="link" small title="Rename or delete your categories" onPress={() => router.push("/categories")} />}
     </FormScreen>

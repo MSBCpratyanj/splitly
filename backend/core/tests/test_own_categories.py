@@ -53,13 +53,26 @@ class OwnCategoryTests(SplitlyAPITestCase):
         self.assertEqual(r.status_code, 400)
         self.assertEqual(self.client.get("/api/my-categories/").data, [])
 
-    def test_only_for_personal_spends(self):
+    def test_on_shared_expense_others_see_other(self):
         key = self.client.post("/api/my-categories/", {"name": "Pets"}, format="json").data["key"]
-        r = self.client.post("/api/expenses/", {"group": self.group, "description": "Vet", "cost": "100", "currency": "INR",
-                                                "date": "2026-12-05", "category": key, "split_type": "equal",
-                                                "splits": [{"user": self.a}, {"user": self.b}]}, format="json")
-        self.assertEqual(r.status_code, 400)
-        self.assertIn("personal", str(r.data))
+        body = {"group": self.group, "description": "Vet", "cost": "100", "currency": "INR", "date": "2026-12-05",
+                "category": key, "split_type": "equal", "splits": [{"user": self.a}, {"user": self.b}]}
+        r = self.client.post("/api/expenses/", body, format="json")
+        self.assertEqual(r.status_code, 201, r.data)
+        mine = self.client.get("/api/money/summary/", {"month": "2026-12", "currency": "INR"}).data["by_category"]
+        self.assertIn({"category": key, "label": "Pets", "amount": "50.00"}, mine)
+        self.auth(self.t_b)
+        theirs = self.client.get("/api/money/summary/", {"month": "2026-12", "currency": "INR"}).data["by_category"]
+        self.assertIn({"category": "other", "label": "Other", "amount": "50.00"}, theirs)
+        self.assertNotIn("Pets", str(theirs))
+        self.assertNotIn("Pets", str(self.client.get("/api/stats/", {"currency": "INR", "months": 36}).data))
+        # Bilal can still edit the expense without touching its category...
+        body["description"] = "Vet visit"
+        self.assertEqual(self.client.put(f"/api/expenses/{r.data['id']}/", body, format="json").status_code, 200)
+        # ...but can't put his own expense into Asha's category.
+        self.assertEqual(self.personal(key).status_code, 400)
+        # Suggestions never offer him Asha's category.
+        self.assertNotEqual(self.client.get("/api/categories/suggest/", {"q": "Vet visit"}).data["category"], key)
 
     def test_private_to_owner(self):
         key = self.client.post("/api/my-categories/", {"name": "Pets"}, format="json").data["key"]
@@ -84,8 +97,8 @@ class OwnCategoryTests(SplitlyAPITestCase):
         self.assertEqual(Expense.objects.get(pk=e).category, "general")
         self.assertFalse(Budget.objects.filter(category=c["key"]).exists())
 
-    def test_suggestions_only_offer_own_categories_for_personal_spends(self):
+    def test_suggestions_offer_own_categories(self):
         key = self.client.post("/api/my-categories/", {"name": "Pets"}, format="json").data["key"]
         self.personal(key)
         self.assertEqual(self.client.get("/api/categories/suggest/", {"q": "Dog food", "personal": "1"}).data["category"], key)
-        self.assertNotEqual(self.client.get("/api/categories/suggest/", {"q": "Dog food"}).data["category"], key)
+        self.assertEqual(self.client.get("/api/categories/suggest/", {"q": "Dog food"}).data["category"], key)

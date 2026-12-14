@@ -100,11 +100,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# SQLite file for development; set DATABASE_URL (e.g. postgres://user:pass@host/db) for a real server.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    "default": dj_database_url.config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600),
 }
 
 
@@ -143,6 +141,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"  # `manage.py collectstatic` puts the admin's CSS/JS here for hosting
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -150,7 +149,7 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["core.auth.DeviceTokenAuthentication"],  # one login per device
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "COERCE_DECIMAL_TO_STRING": True,
 }
@@ -209,3 +208,22 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
 # Send notification emails inline (tests) instead of on a background thread.
 NOTIFY_SYNC = os.environ.get("NOTIFY_SYNC", "0") == "1"
+
+
+# ---------- production safety (only when DJANGO_DEBUG=0) ----------
+# Hosting sites end HTTPS at their proxy and pass the request on as http, with this header.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Tell browsers to use HTTPS only. Starts at 1 hour; raise DJANGO_HSTS_SECONDS (e.g. 31536000) once HTTPS is known to work.
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = "DENY"
+    CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+    if DATABASES["default"]["ENGINE"].endswith("sqlite3") and os.environ.get("DJANGO_ALLOW_SQLITE") != "1":
+        from django.core.exceptions import ImproperlyConfigured
+
+        # A hosted server's disk is usually wiped on every redeploy, which would delete everyone's data.
+        raise ImproperlyConfigured("Set DATABASE_URL to a Postgres database when DJANGO_DEBUG=0 (or DJANGO_ALLOW_SQLITE=1 if the disk is permanent).")

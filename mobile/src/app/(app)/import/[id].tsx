@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/api";
-import { categoryLabel, isOwnCategory } from "@/categories";
+import { categoryLabel } from "@/categories";
 import { CategoryIcon } from "@/icons";
 import { formatMoney } from "@/money";
 import { font, radius, space, useColors } from "@/theme";
@@ -90,9 +90,7 @@ export default function ReviewImport() {
   const split = (r: ImportedRow) => {
     const ch = choices[r.id];
     const q = new URLSearchParams({
-      // Your own categories are for personal spends only, so a shared copy starts in a standard one.
-      desc: ch?.description || r.merchant, cost: r.amount, cur: st!.currency, date: r.date,
-      cat: isOwnCategory(ch?.category ?? "") ? "general" : ch?.category || r.suggested_category,
+      desc: ch?.description || r.merchant, cost: r.amount, cur: st!.currency, date: r.date, cat: ch?.category || r.suggested_category,
       notes: `From ${st!.filename}: ${r.description}`.slice(0, 300), linkRow: String(r.id),
     });
     router.push(`/expense/new?${q.toString()}`);

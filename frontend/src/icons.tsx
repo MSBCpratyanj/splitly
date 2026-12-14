@@ -30,6 +30,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
+import { isMyCategory } from "./categories";
 
 export const CATEGORY_ICON: Record<string, LucideIcon> = {
   general: FileText,
@@ -68,7 +69,9 @@ export const ACTIVITY_ICON: Record<string, LucideIcon> = {
 type IconProps = { size?: number; className?: string };
 
 export function CategoryIcon({ category, payment, size = 18, className }: IconProps & { category: string; payment?: boolean }) {
-  const Icon = payment ? Banknote : category.startsWith("my/") ? Tag : (CATEGORY_ICON[category.split("/")[0]] ?? FileText);
+  // Your own categories get a tag; someone else's look like Other.
+  const key = category.startsWith("my/") ? (isMyCategory(category) ? "" : "other") : category.split("/")[0];
+  const Icon = payment ? Banknote : key === "" ? Tag : (CATEGORY_ICON[key] ?? FileText);
   return <Icon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />;
 }
 

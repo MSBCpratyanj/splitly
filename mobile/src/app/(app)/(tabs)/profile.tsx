@@ -1,11 +1,12 @@
 import { router } from "expo-router";
 import { KeyRound, LogOut, Palette, UserPen, Bell, Info, LockKeyhole } from "lucide-react-native";
-import { Alert, Platform, View } from "react-native";
+import { View } from "react-native";
 import { useAuth } from "@/auth";
 import { space, useColors } from "@/theme";
 import { useThemePref } from "@/themePref";
 import { Avatar } from "@/ui/Avatar";
 import { useAppLock } from "@/lock";
+import { confirm } from "@/ui/confirm";
 import { Card, Row } from "@/ui/List";
 import { TabPage } from "@/ui/TabPage";
 import { Text } from "@/ui/Text";
@@ -15,15 +16,8 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const { pref } = useThemePref();
   const lock = useAppLock();
-  const confirmLogout = () => {
-    if (Platform.OS === "web") {
-      if (globalThis.confirm?.("Log out of Splitly on this device?")) logout();
-      return;
-    }
-    Alert.alert("Log out?", "You'll need to log in again on this phone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: logout },
-    ]);
+  const confirmLogout = async () => {
+    if (await confirm("Log out?", "You'll need to log in again on this device. You stay logged in on your other devices.", "Log out")) logout();
   };
   const icon = (I: typeof UserPen) => <I size={20} color={c.ink2} />;
   return (

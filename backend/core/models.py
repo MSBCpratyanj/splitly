@@ -324,3 +324,22 @@ class ImportedRow(models.Model):
 
     class Meta:
         ordering = ["position"]
+
+
+class AuthToken(models.Model):
+    """One login on one device (phone app, a browser). Logging out deletes only this one,
+    so the website and the phone stay independent. Changing or resetting the password deletes all."""
+
+    key = models.CharField(max_length=40, unique=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="auth_tokens")
+    created = models.DateTimeField(auto_now_add=True)
+    last_used = models.DateTimeField(null=True, blank=True)
+
+    @classmethod
+    def issue(cls, user):
+        import secrets
+
+        return cls.objects.create(user=user, key=secrets.token_hex(20))
+
+    def __str__(self):
+        return f"{self.user} ({self.created:%Y-%m-%d})"

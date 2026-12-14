@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from "@/auth";
 import { ThemePrefProvider, useThemePref } from "@/themePref";
 import { useColors } from "@/theme";
 import { AppLockProvider } from "@/lock";
+import { ConfirmHost } from "@/ui/confirm";
 import { OfflineBanner } from "@/ui/OfflineBanner";
 import { ToastProvider } from "@/ui/Toast";
 
@@ -49,6 +50,7 @@ function Routes() {
       </Stack.Protected>
     </Stack>
     <OfflineBanner />
+    <ConfirmHost />
     </>
   );
 }

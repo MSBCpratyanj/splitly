@@ -206,11 +206,10 @@ class ExpenseWriteSerializer(serializers.Serializer):
 
         cat = data.get("category") or "general"
         if is_custom(cat):
-            if not owns_custom(me, cat):
+            # Your own category works on any expense; other people only ever see it as "Other".
+            # Someone else editing your expense may keep it as it was, but can't pick it themselves.
+            if not owns_custom(me, cat) and cat != self.context.get("existing_category"):
                 raise serializers.ValidationError({"category": "That category doesn't exist."})
-            if not data.get("is_personal"):
-                # Everyone in a shared expense sees its category, and your own categories are private.
-                raise serializers.ValidationError({"category": "Your own categories are for personal spends. Pick a standard category for shared expenses."})
         elif cat not in {c[0] for c in CATEGORIES}:
             raise serializers.ValidationError({"category": "Choose a category from the list."})
         group = data.get("group")

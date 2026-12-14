@@ -46,6 +46,10 @@ export default function About() {
           ))}
         </View>
         <Text variant="small" tone="muted">To delete your account or get a copy of your data, contact whoever runs your Splitly server.</Text>
+        <View style={{ flexDirection: "row", gap: space.s }}>
+          <View style={{ flex: 1 }}><Button kind="secondary" small title="Privacy policy" onPress={() => Linking.openURL(`${SOURCE}/blob/main/docs/PRIVACY.md`)} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" small title="Terms" onPress={() => Linking.openURL(`${SOURCE}/blob/main/docs/TERMS.md`)} /></View>
+        </View>
 
         <Button kind="secondary" title="Source code on GitHub" icon={<ExternalLink size={16} color={c.ink} />} onPress={() => Linking.openURL(SOURCE)} />
         <Text variant="small" tone="muted" style={{ textAlign: "center" }}>Fonts: Bricolage Grotesque and Atkinson Hyperlegible Next (SIL Open Font License). Icons: Lucide (ISC).</Text>

@@ -389,7 +389,7 @@ function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNe
         {REMINDERS.map((r) => <Choice key={r.v} label={r.l} selected={reminderDays === r.v} onPress={() => { setReminderDays(r.v); setSheet(null); }} />)}
       </Sheet>
       <Sheet visible={sheet === "category"} title="Category" onClose={() => setSheet(null)}>
-        <CategoryChoices value={category} personal={personal} onPick={(k) => { setCategory(k); setCategoryTouched(true); setSuggested(false); setSheet(null); }} />
+        <CategoryChoices value={category} onPick={(k) => { setCategory(k); setCategoryTouched(true); setSuggested(false); setSheet(null); }} />
       </Sheet>
       <Sheet visible={sheet === "payer"} title="Who paid?" onClose={() => setSheet(null)}>
         {people.map((p) => (

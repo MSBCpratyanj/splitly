@@ -1,4 +1,4 @@
-import { CATEGORY_TREE, isOwnCategory } from "../categories";
+import { CATEGORY_TREE, isMyCategory, isOwnCategory } from "../categories";
 import { createOwnCategory, useOwnCategories } from "../ownCategories";
 import { Repeat } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -47,8 +47,7 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
   const [cost, setCost] = useState(base ? String(Number(base.cost)) : "");
   const [currency, setCurrency] = useState(base?.currency ?? defaultCurrency);
   const [date, setDate] = useState(existing?.date ?? (keepDate && copyOf ? copyOf.date : today())); // a duplicate is dated today
-  // Your own categories are for personal spends only: a shared copy of one starts as General.
-  const [category, setCategory] = useState(base && !personal && isOwnCategory(base.category) ? "general" : (base?.category ?? "general"));
+  const [category, setCategory] = useState(base?.category ?? "general");
   const own = useOwnCategories();
   const [newCat, setNewCat] = useState<string | null>(null); // typing a new category's name
   const [newCatError, setNewCatError] = useState("");
@@ -199,12 +198,12 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
             if (e.target.value === "__new__") { setNewCat(""); return; }
             setCategory(e.target.value); setCategoryTouched(true); setSuggested(false);
           }}>
-            {personal && (
-              <optgroup label="Your categories">
-                {own.map((oc) => <option key={oc.key} value={oc.key}>{oc.name}</option>)}
-                <option value="__new__">+ New category…</option>
-              </optgroup>
-            )}
+            {/* Someone else's own category: keep it as it is, shown as "Other" (its name is private to them). */}
+            {isOwnCategory(category) && !isMyCategory(category) && <option value={category}>Other</option>}
+            <optgroup label="Your categories (only you see their names)">
+              {own.map((oc) => <option key={oc.key} value={oc.key}>{oc.name}</option>)}
+              <option value="__new__">+ New category…</option>
+            </optgroup>
             {Object.entries(CATEGORY_TREE).map(([k, c]) =>
               Object.keys(c.children).length === 0 ? (
                 <option key={k} value={k}>{c.label}</option>

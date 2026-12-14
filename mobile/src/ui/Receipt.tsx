@@ -56,8 +56,7 @@ export function ReceiptSection({ expense, onChange, toast }: { expense: Expense;
 
   useEffect(() => {
     let revoke: string | null = null;
-    setSource(null);
-    if (!expense.has_receipt || isPdf) return;
+    if (!expense.has_receipt || isPdf) return; // nothing to load; the screen doesn't show the image then
     (async () => {
       const headers = await authHeaders();
       if (Platform.OS === "web") {

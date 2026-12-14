@@ -62,7 +62,7 @@ export default function OwnCategories() {
 
   return (
     <FormScreen title="Your categories" footer={<Button kind="secondary" title="Done" onPress={() => goBack()} />}>
-      <Text tone="muted">Make categories for your own spends, like Pets or Gym. Only you see them. Set a monthly limit for any of them from Money, Budgets.</Text>
+      <Text tone="muted">Make categories of your own, like Pets or Gym. Only you see their names: on shared expenses, everyone else sees "Other". Set a monthly limit for any of them from Money, Budgets.</Text>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <View style={{ flexDirection: "row", gap: space.s, alignItems: "center" }}>
         <TextInput value={newName} onChangeText={setNewName} maxLength={40} placeholder="New category name" placeholderTextColor={c.muted}

@@ -61,6 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // End this device's login on the server too (best effort: offline still logs out here).
+    await api("/auth/logout/", { method: "POST" }).catch(() => undefined);
     await tokenStore.clear();
     setUser(null);
   }, []);

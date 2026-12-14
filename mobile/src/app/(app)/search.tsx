@@ -18,9 +18,9 @@ export default function SearchScreen() {
 
   useEffect(() => {
     const q = text.trim();
-    if (q.length < 2) { setResults(null); return; }
-    setLoading(true);
+    if (q.length < 2) return; // the screen asks for two letters; old results aren't shown
     const t = setTimeout(() => {
+      setLoading(true);
       api<Expense[]>(`/expenses/?q=${encodeURIComponent(q)}`).then(setResults).catch(() => setResults([])).finally(() => setLoading(false));
     }, 300);
     return () => clearTimeout(t);

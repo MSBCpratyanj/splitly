@@ -60,8 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    tokenStore.clear();
-    setUser(null);
+    // End this browser's login on the server too; your phone stays logged in.
+    api("/auth/logout/", { method: "POST" }).catch(() => undefined).finally(() => {
+      tokenStore.clear();
+      setUser(null);
+    });
   }, []);
 
   return <AuthContext.Provider value={{ user, loading, login, register, acceptAuth, setUser, logout }}>{children}</AuthContext.Provider>;

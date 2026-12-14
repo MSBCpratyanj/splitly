@@ -13,7 +13,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from . import rates
-from .categories import custom_labels, main_label, parent_of
+from .categories import bucket, custom_labels, main_label
 from .models import Budget, Expense, ExpenseShare, Income, Profile, UserCategory
 from .serializers import BudgetSerializer
 
@@ -42,6 +42,7 @@ def spending(user, start, end, currency):
     currencies left out because there is no exchange rate for them yet.
     """
     rate_map, as_of = rates.get_rates()
+    custom = custom_labels(user)
     out = {"personal": Decimal(0), "shared": Decimal(0), "by_category": defaultdict(Decimal), "skipped": set(), "as_of": as_of}
     shares = (ExpenseShare.objects
               .filter(user=user, owed_share__gt=0, expense__deleted_at__isnull=True, expense__is_payment=False,
@@ -57,7 +58,7 @@ def spending(user, start, end, currency):
             out["skipped"].add(cur)
             continue
         out["personal" if s.expense.is_personal else "shared"] += amt
-        out["by_category"][parent_of(s.expense.category)] += amt
+        out["by_category"][bucket(s.expense.category, custom)] += amt
     return out
 
 
@@ -211,10 +212,11 @@ def own_categories(request):
 
 @api_view(["PATCH", "DELETE"])
 def own_category_detail(request, pk):
-    """PATCH {name}: rename. DELETE: remove it; its spends move to General and its budget goes."""
+    """PATCH {name}: rename. DELETE: remove it; its expenses move to General and its budget goes."""
     c = get_object_or_404(UserCategory, pk=pk, user=request.user)
     if request.method == "DELETE":
-        Expense.objects.filter(category=c.key, created_by=request.user, is_personal=True).update(category="general")
+        # Every expense in it (yours, and shared ones you put in it) goes back to General.
+        Expense.objects.filter(category=c.key).update(category="general")
         Budget.objects.filter(user=request.user, category=c.key).delete()
         c.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

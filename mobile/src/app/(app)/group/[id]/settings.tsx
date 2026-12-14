@@ -43,18 +43,23 @@ export default function GroupSettings() {
   const [type, setType] = useState<GroupDetail["group_type"]>("trip");
   const [split, setSplit] = useState<GroupDetail["default_split_type"]>("equal");
   const [values, setValues] = useState<Record<number, string>>({});
-  const [link, setLink] = useState("");
+  const [site, setSite] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [formFor, setFormFor] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!g) return;
+  // Fill the form once the group has loaded (not again after each save, so typing isn't overwritten).
+  if (g && formFor !== g.id) {
+    setFormFor(g.id);
     setName(g.name);
     setType(g.group_type);
     setSplit(g.default_split_type);
     setValues(Object.fromEntries(g.members.map((m) => [m.id, g.default_split[String(m.id)] ?? (g.default_split_type === "shares" ? "1" : "")])));
-    websiteUrl().then((u) => setLink(`${u}/join/${g.invite_token}`)).catch(() => setLink(""));
-  }, [g]);
+  }
+  useEffect(() => {
+    websiteUrl().then(setSite).catch(() => setSite(""));
+  }, []);
+  const link = g && site ? `${site}/join/${g.invite_token}` : "";
 
   if (error) return <View style={{ flex: 1, backgroundColor: c.paper }}><Header title="Group settings" /><ErrorView message={error} onRetry={reload} /></View>;
   if (!g) return <View style={{ flex: 1, backgroundColor: c.paper }}><Header title="Group settings" /><Loading /></View>;

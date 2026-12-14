@@ -91,7 +91,10 @@ function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
     if (err === null) onUnlocked();
     else setMsg(err);
   }, [onUnlocked]);
-  useEffect(() => { tryUnlock(); }, [tryUnlock]);
+  // Ask straight away when the lock screen appears.
+  useEffect(() => {
+    unlock("Unlock Splitly").then((err) => (err === null ? onUnlocked() : setMsg(err))).catch(() => undefined);
+  }, [onUnlocked]);
   return (
     <View accessibilityViewIsModal style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.paper,
                                             paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl, paddingHorizontal: space.xl, justifyContent: "space-between" }}>

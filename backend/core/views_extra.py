@@ -20,7 +20,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from . import rates, services
-from .categories import CATEGORY_TREE, custom_labels, is_custom, label_of, main_label, parent_of
+from .categories import CATEGORY_TREE, bucket, custom_labels, is_custom, label_of, main_label
 from .models import Activity, ExpenseShare, Friendship, Group, GroupMember, Profile, Reminder
 from .notify import deliver
 from .serializers import MeSerializer, money_map
@@ -137,6 +137,7 @@ def stats(request):
         group = get_object_or_404(Group.objects.filter(members=request.user), pk=request.query_params["group"])
         shares = shares.filter(expense__group=group)
 
+    custom = custom_labels(request.user)
     currencies = sorted({s.expense.currency for s in shares})
     target = (request.query_params.get("currency") or Profile.for_user(request.user).default_currency).upper()
     rate_map, as_of = rates.get_rates()
@@ -153,9 +154,11 @@ def stats(request):
             skipped.add(cur)
             continue
         cat = s.expense.category
+        if is_custom(cat) and cat not in custom:
+            cat = "other"  # someone else's own category: theirs to name, "Other" for you
         by_month[s.expense.date.strftime("%Y-%m")] += amt
-        by_cat[parent_of(cat)] += amt
-        by_sub[parent_of(cat)][cat] += amt
+        by_cat[bucket(cat, custom)] += amt
+        by_sub[bucket(cat, custom)][cat] += amt
 
     month_keys, d = [], start
     while d <= today:
@@ -163,7 +166,6 @@ def stats(request):
         d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
     q = lambda v: str(v.quantize(Decimal("0.01")))  # noqa: E731
     categories = sorted(by_cat.items(), key=lambda kv: -kv[1])
-    custom = custom_labels(request.user)
     return Response({
         "currency": target,
         "currencies": currencies,
@@ -417,9 +419,9 @@ def guess_category(text, history):
 @api_view(["GET"])
 def suggest_category(request):
     history = category_history(request.user)
-    if request.query_params.get("personal") != "1":
-        # Your own categories only fit personal spends, so don't suggest them for shared ones.
-        history = [(d, c) for d, c in history if not is_custom(c)]
+    # Suggest your own categories, never someone else's (you'd only see them as "Other").
+    mine = custom_labels(request.user)
+    history = [(d, c) for d, c in history if not is_custom(c) or c in mine]
     cat, source = guess_category(request.query_params.get("q") or "", history)
     return Response({"category": cat, "source": source})
 

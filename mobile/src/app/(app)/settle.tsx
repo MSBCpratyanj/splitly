@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { api } from "@/api";
 import { useAuth } from "@/auth";
 import { font, space, useColors } from "@/theme";
-import { CURRENCIES, type Friend, type GroupDetail, type User } from "@/types";
+import { CURRENCIES, type Expense, type Friend, type GroupDetail, type User } from "@/types";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { Choice, DateField, PickerField, todayISO } from "@/ui/Fields";
@@ -18,9 +18,12 @@ import { Sheet } from "@/ui/Sheet";
 import { Text } from "@/ui/Text";
 import { useToast } from "@/ui/Toast";
 
-/** Record a payment made outside Splitly (cash, UPI). Pre-filled from a suggested payment when given from/to/amount. */
+/**
+ * Record a payment made outside Splitly (cash, UPI). Pre-filled from a suggested payment when given from/to/amount.
+ * ?edit=ID corrects a payment that was recorded wrongly.
+ */
 export default function SettleUp() {
-  const p = useLocalSearchParams<{ group?: string; friend?: string; from?: string; to?: string; amount?: string; currency?: string }>();
+  const p = useLocalSearchParams<{ group?: string; friend?: string; from?: string; to?: string; amount?: string; currency?: string; edit?: string }>();
   const c = useColors();
   const { user: me } = useAuth();
   const toast = useToast();
@@ -30,6 +33,8 @@ export default function SettleUp() {
   const [amount, setAmount] = useState(p.amount ? String(Number(p.amount)) : "");
   const [currency, setCurrency] = useState(p.currency || me!.default_currency || "INR");
   const [date, setDate] = useState(todayISO());
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const [groupId, setGroupId] = useState(p.group);
   const [sheet, setSheet] = useState<null | "from" | "to" | "currency">(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,7 +42,17 @@ export default function SettleUp() {
   useEffect(() => {
     (async () => {
       try {
-        if (p.group) {
+        if (p.edit) {
+          const e = await api<Expense>(`/expenses/${p.edit}/`);
+          setEditing(e);
+          setGroupId(e.group ? String(e.group) : undefined);
+          setPeople(e.group ? (await api<GroupDetail>(`/groups/${e.group}/`)).members : e.shares.map((s) => s.user));
+          setFrom(e.shares.find((s) => Number(s.paid_share) > 0)?.user.id ?? me!.id);
+          setTo(e.shares.find((s) => Number(s.owed_share) > 0)?.user.id ?? null);
+          setAmount(String(Number(e.cost)));
+          setCurrency(e.currency);
+          setDate(e.date);
+        } else if (p.group) {
           const g = await api<GroupDetail>(`/groups/${p.group}/`);
           setPeople(g.members);
           if (to === null) setTo(g.members.find((m) => m.id !== me!.id)?.id ?? null);
@@ -68,8 +83,10 @@ export default function SettleUp() {
     setBusy(true);
     setError("");
     try {
-      await api("/payments/", { method: "POST", body: { group: p.group ? Number(p.group) : null, from_user: from, to_user: to, amount, currency, date } });
-      toast(`Recorded: ${name(from)} paid ${name(to) === "You" ? "you" : name(to)}`);
+      const body = { group: groupId ? Number(groupId) : null, from_user: from, to_user: to, amount, currency, date, notes: editing?.notes ?? "" };
+      if (editing) await api(`/expenses/${editing.id}/`, { method: "PUT", body });
+      else await api("/payments/", { method: "POST", body });
+      toast(`${editing ? "Updated" : "Recorded"}: ${name(from)} paid ${name(to) === "You" ? "you" : name(to)}`);
       goBack();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not record the payment.");
@@ -88,7 +105,7 @@ export default function SettleUp() {
   );
 
   return (
-    <FormScreen title="Settle up" footer={<Button kind="accent" title="Record payment" onPress={save} loading={busy} />}>
+    <FormScreen title={editing ? "Edit payment" : "Settle up"} footer={<Button kind="accent" title={editing ? "Save changes" : "Record payment"} onPress={save} loading={busy} />}>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {!people ? <Loading /> : (
         <>

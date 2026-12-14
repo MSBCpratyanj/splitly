@@ -72,10 +72,17 @@ def parent_of(category: str) -> str:
     return category.split("/", 1)[0]
 
 
+def bucket(category: str, custom: dict) -> str:
+    """Where an expense counts in your charts and budgets. Someone else's own category is "other" for you."""
+    if is_custom(category) and category not in custom:
+        return "other"
+    return parent_of(category)
+
+
 def main_label(category: str, custom: dict | None = None) -> str:
-    """Label for a main category or an own category."""
+    """Label for a main category or an own category. Other people's own categories read "Other": their names stay private."""
     if is_custom(category):
-        return (custom or {}).get(category, "Your category")
+        return (custom or {}).get(category, "Other")
     return CATEGORY_TREE.get(category, ("Other", {}))[0]
 
 

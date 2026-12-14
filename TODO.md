@@ -77,7 +77,7 @@ Goal: one place for everything you spend: private spends plus your share of grou
 - [x] Monthly budgets per category (and an overall budget), with progress bars, in any currency
 - [x] Money page: this month's total = personal + your share of groups, vs last month, by category, upcoming bills
 - [x] Personal bills and reminders (repeating personal expenses with "email me before")
-- [x] Your own categories (e.g. Pets, Gym) for personal spends, each with an optional monthly limit; private to you; rename/delete (spends move to General). App: add/rename/delete. Website: add + limit; rename/delete only in the app so far
+- [x] Your own categories (e.g. Pets, Gym), each with an optional monthly limit. Usable on any expense; only you see the name, everyone else sees "Other". Add/rename/delete in the app and on the website (delete moves its expenses to General)
 
 ### Phase 2: imports
 - [x] Bank / card statement import (CSV): finds the columns, cleans UPI names, guesses categories, flags duplicates; you review every row
@@ -163,7 +163,8 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 - [x] Expo project, TypeScript, Expo Router navigation, secure token storage, API client (`mobile/`)
 - [x] Shared look: colours, fonts, dark mode, icons, list rows, sheets, toasts (`mobile/src/theme.ts`, `mobile/src/ui/`)
 - [x] Web preview for development (`npx expo start --web`), so screens can be checked without a phone
-- [ ] Move shared code (money math, categories, types) into one package used by website and app; today `mobile/src/money.ts`, `categories.ts`, `types.ts` are copies
+- [x] One shared copy of the money maths, categories and API types in `shared/`, used by website and app
+- [x] App lint + type-check (`cd mobile; npm run check`)
 - [ ] Deep links: `splitly://reset-password`, `magic-login`, `register?invite=`, `join/<token>`
 - [ ] Point the app at a deployed server (needs hosting + HTTPS; a phone can't reach `localhost`)
 - [ ] Development build for real phones (needed for push, biometrics, camera)
@@ -187,3 +188,12 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 - [ ] 23. Deployment: hosting, HTTPS, production settings, real email provider (SMTP settings are ready via env vars)
 - [ ] 24. Stricter password rules (rate limiting on login/register/reset is done)
 - [ ] 25. Git repository and CI that runs the tests
+
+## Hardening (Dec 2026 review)
+- [x] One login per device: logging out ends only that device, and really ends it on the server (`/auth/logout/`); a password change logs out everywhere
+- [x] Payments can be edited (payer or receiver only), with history
+- [x] Confirm dialogs work in the web preview (browser confirm boxes were blocked there), with a blurred backdrop
+- [x] `DATABASE_URL` is actually used (it was ignored before); production refuses SQLite and turns on HTTPS-only settings when `DJANGO_DEBUG=0`
+- [x] Privacy policy and terms: drafts in `docs/` (fill in the [brackets] and get them reviewed before release)
+- [ ] Hosting: Render (API) + Neon (Postgres) + object storage for uploads + Cloudflare Pages (website) + Brevo (email, over HTTPS API); needs django-storages, WhiteNoise and an email API backend
+- [ ] Account deletion and "export my data" (the privacy policy promises a way)

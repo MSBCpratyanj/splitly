@@ -10,10 +10,10 @@ import { Choice } from "./Fields";
 import { Text } from "./Text";
 
 /**
- * The list inside a category sheet. For personal spends it starts with your own categories,
- * and lets you make a new one on the spot (it's picked straight away).
+ * The list inside a category sheet: your own categories first (with "New category…", picked straight away),
+ * then the standard ones. On shared expenses, everyone else sees your own categories as "Other".
  */
-export function CategoryChoices({ value, onPick, personal }: { value: string; onPick: (key: string) => void; personal?: boolean }) {
+export function CategoryChoices({ value, onPick, personal = true }: { value: string; onPick: (key: string) => void; personal?: boolean }) {
   const own = useOwnCategories();
   return (
     <>
@@ -46,7 +46,7 @@ export function NewCategory({ onMade }: { onMade: (key: string) => void }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!open) return <Choice label="New category…" detail="Only you see it, on your personal spends" left={<Plus size={20} color={c.link} />} onPress={() => setOpen(true)} />;
+  if (!open) return <Choice label="New category…" detail="Only you see its name; others see Other" left={<Plus size={20} color={c.link} />} onPress={() => setOpen(true)} />;
   const add = async () => {
     if (!name.trim()) return setError("Give it a name.");
     setBusy(true);

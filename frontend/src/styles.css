@@ -590,3 +590,4 @@ button.person-row.pick { width: 100%; background: none; border: none; font: inhe
 /* Expense form: typing a new category of your own, under the category list */
 .new-cat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
 .new-cat input { flex: 1 1 180px; }
+.row-tight { display: inline-flex; gap: 14px; align-items: center; }
