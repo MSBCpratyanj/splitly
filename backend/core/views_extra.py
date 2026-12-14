@@ -277,6 +277,18 @@ def serve_avatar(request, token):
 
 # ---------- 12. Google sign-in ----------
 
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def health(request):
+    """For the host's health check: the app is up and can reach its database."""
+    from django.db import connection
+
+    with connection.cursor() as c:
+        c.execute("SELECT 1")
+    return Response({"ok": True})
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def auth_config(request):

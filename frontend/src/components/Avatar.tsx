@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiAsset } from "../api";
 
 /** Initials in a soft tint picked from the user id, so the same person always gets the same colour. */
 export function initials(name: string) {
@@ -10,7 +11,7 @@ export function initials(name: string) {
 export default function Avatar({ id, name, url, size }: { id: number; name: string; url?: string | null; size?: "lg" | "xl" }) {
   const [broken, setBroken] = useState(false);
   if (url && !broken) {
-    return <img className={`avatar photo ${size ?? ""}`} src={url} alt="" onError={() => setBroken(true)} />;
+    return <img className={`avatar photo ${size ?? ""}`} src={apiAsset(url)} alt="" onError={() => setBroken(true)} />;
   }
   return (
     <span className={`avatar t${(id % 6) + 1} ${size ?? ""}`} aria-hidden="true">

@@ -49,6 +49,9 @@ def _secret_key():
 SECRET_KEY = _secret_key()
 
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,10.0.2.2").split(",") if h]
+# Render tells the app its own address (e.g. splitly-api.onrender.com); allow it automatically.
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 
 # Application definition
@@ -68,6 +71,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves the admin's CSS/JS on a real server
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -102,7 +106,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # SQLite file for development; set DATABASE_URL (e.g. postgres://user:pass@host/db) for a real server.
 DATABASES = {
-    "default": dj_database_url.config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600),
+    "default": dj_database_url.config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600,
+                                     conn_health_checks=True)  # Neon closes idle connections when it sleeps,
 }
 
 
@@ -154,7 +159,7 @@ REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
-CORS_ALLOWED_ORIGINS = os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081").split(",")
+CORS_ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081").split(",") if o.strip()]
 
 
 # Uploaded receipts. They are served only through the API (with a permission check), never as public /media/ URLs.
@@ -180,6 +185,10 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # reset links work for 3 hours
 MAGIC_LINK_TIMEOUT = 60 * 15          # login links work for 15 minutes, once
 
 # ---- rate limits (per IP) ----
+# Behind a hosting proxy (Render: 1), rate limits must use the visitor's address from the proxy's header,
+# counting only the proxy we trust, so nobody can dodge them by sending a fake X-Forwarded-For.
+if os.environ.get("DRF_NUM_PROXIES"):
+    REST_FRAMEWORK["NUM_PROXIES"] = int(os.environ["DRF_NUM_PROXIES"])
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "auth": os.environ.get("THROTTLE_AUTH", "20/min"),
     "email": os.environ.get("THROTTLE_EMAIL", "5/hour"),
@@ -227,3 +236,41 @@ if not DEBUG:
 
         # A hosted server's disk is usually wiped on every redeploy, which would delete everyone's data.
         raise ImproperlyConfigured("Set DATABASE_URL to a Postgres database when DJANGO_DEBUG=0 (or DJANGO_ALLOW_SQLITE=1 if the disk is permanent).")
+
+
+# ---------- hosting: files and email ----------
+# Uploaded files (receipts, profile photos). On free hosting the server's disk is wiped on every restart,
+# so set S3_BUCKET (+ keys) to keep them in S3-compatible storage: Supabase Storage, Cloudflare R2, AWS S3...
+# Without it they go to MEDIA_ROOT on the server's disk (fine for development).
+if os.environ.get("S3_BUCKET"):
+    _default_storage = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": os.environ["S3_BUCKET"],
+            "endpoint_url": os.environ.get("S3_ENDPOINT_URL") or None,
+            "region_name": os.environ.get("S3_REGION") or None,
+            "access_key": os.environ.get("S3_ACCESS_KEY_ID"),
+            "secret_key": os.environ.get("S3_SECRET_ACCESS_KEY"),
+            "default_acl": None,        # private bucket: files are only ever sent through the API, after a login check
+            "querystring_auth": True,
+            "file_overwrite": False,
+            "addressing_style": os.environ.get("S3_ADDRESSING_STYLE", "path"),
+        },
+    }
+else:
+    _default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+STORAGES = {
+    "default": _default_storage,
+    # Compressed, cache-friendly static files after `collectstatic` on a real server; plain in development and tests.
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+                    else "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+# Email over an HTTPS API (Render's free tier blocks normal SMTP ports). With BREVO_API_KEY set, mail goes
+# through Brevo (free: 300 emails a day). Without it, the EMAIL_BACKEND above is used (console in development).
+if os.environ.get("BREVO_API_KEY"):
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {"BREVO_API_KEY": os.environ["BREVO_API_KEY"]}
+
+# Render checks /api/health/ over plain http inside its network; don't redirect that to https.
+SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]

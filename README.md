@@ -6,6 +6,8 @@ Splitwise works. Our own code, name and design; see `../splitwise-re/FINDINGS.md
 - `backend/` - Django 5.2 + Django REST Framework, token auth
 - `frontend/` - React 19 + TypeScript + Vite
 
+**Put it online for free:** see [DEPLOY.md](DEPLOY.md) (Render + Neon, step by step).
+
 ## Run it (Windows / PowerShell)
 
 Back end (http://127.0.0.1:8000):

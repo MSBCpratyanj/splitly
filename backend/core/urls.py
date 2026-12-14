@@ -20,6 +20,7 @@ urlpatterns = [
     path("auth/magic-login/", views.magic_login),
     path("auth/invite-info/", views.invite_info),
     path("auth/config/", views_extra.auth_config),
+    path("health/", views_extra.health),
     path("auth/google/", views_extra.google_login),
     path("auth/me/avatar/", views_extra.my_avatar),
     path("auth/me/notifications/", views_extra.notification_settings),

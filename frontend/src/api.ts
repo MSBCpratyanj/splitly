@@ -1,5 +1,15 @@
 const TOKEN_KEY = "splitly_token";
 
+/**
+ * Where the API lives. Empty in development (Vite proxies /api to Django on the same address).
+ * When the website is hosted apart from the API (e.g. two Render services), build it with
+ * VITE_API_URL=https://your-api.onrender.com
+ */
+export const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
+
+/** Full address for an API path the server gives back as "/api/...", e.g. a profile photo. */
+export const apiAsset = (url: string) => (url.startsWith("/") ? `${API_BASE}${url}` : url);
+
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
@@ -31,7 +41,7 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Token ${token}`;
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -61,14 +71,14 @@ export async function apiUpload<T = unknown>(path: string, file: File, fields: R
   const form = new FormData();
   form.append("file", file);
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  const res = await fetch(`/api${path}`, { method: "POST", headers: authHeaders(), body: form });
+  const res = await fetch(`${API_BASE}/api${path}`, { method: "POST", headers: authHeaders(), body: form });
   if (!res.ok) return failFrom(res);
   return (await res.json()) as T;
 }
 
 /** Fetch a protected file (receipt, CSV). Needs the token, so a plain <a href> or <img src> can't be used. */
 export async function apiBlob(path: string): Promise<Blob> {
-  const res = await fetch(`/api${path}`, { headers: authHeaders() });
+  const res = await fetch(`${API_BASE}/api${path}`, { headers: authHeaders() });
   if (!res.ok) return failFrom(res);
   return res.blob();
 }

@@ -51,7 +51,8 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   let res: Response;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
+    // Long enough for a free server that sleeps when idle (Render's free tier takes about a minute to wake up).
+    const timer = setTimeout(() => controller.abort(), 75000);
     res = await fetch(`${API_URL}/api${path}`, {
       method: options.method ?? "GET",
       headers,
@@ -60,7 +61,7 @@ export async function api<T = unknown>(path: string, options: { method?: string;
     });
     clearTimeout(timer);
   } catch {
-    throw new ApiError(0, "Can't reach Splitly. Check your internet connection and try again.");
+    throw new ApiError(0, "Can't reach Splitly. Check your internet connection and try again. (If the server was asleep, it may need a minute to wake up.)");
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
