@@ -1,8 +1,9 @@
-import { router, useFocusEffect } from "expo-router";
+import { router} from "expo-router";
 import { ChartColumn, ChevronLeft, FileUp, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { api } from "@/api";
+import { useOnFocus } from "@/hooks";
 import { CategoryIcon } from "@/icons";
 import { formatMoney } from "@/money";
 import { font, radius, space, useColors } from "@/theme";
@@ -59,7 +60,7 @@ export default function MoneyTab() {
       setRefreshing(false);
     }
   }, [month]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useOnFocus(useCallback(() => { load(); }, [load]));
 
   const removeBudget = async (b: Budget) => {
     try {

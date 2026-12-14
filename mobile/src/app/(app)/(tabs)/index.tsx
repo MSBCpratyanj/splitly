@@ -1,10 +1,10 @@
-import { router, useFocusEffect } from "expo-router";
+import { router} from "expo-router";
 import { Bell, Search } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { api } from "@/api";
 import { useAuth } from "@/auth";
-import { useApi } from "@/hooks";
+import { useApi, useOnFocus } from "@/hooks";
 import { GroupIcon } from "@/icons";
 import { formatMap, formatMoney } from "@/money";
 import { radius, space, useColors } from "@/theme";
@@ -42,7 +42,7 @@ export default function Home() {
   const refreshing = totals.refreshing || friends.refreshing;
   const refresh = () => { totals.refresh(); friends.refresh(); groups.refresh(); activity.refresh(); };
   const [unread, setUnread] = useState(0);
-  useFocusEffect(useCallback(() => {
+  useOnFocus(useCallback(() => {
     api<{ unread: number }>("/notifications/").then((r) => setUnread(r.unread)).catch(() => undefined);
   }, []));
   const iconBtn = { width: 44, height: 44, borderRadius: 22, alignItems: "center" as const, justifyContent: "center" as const };

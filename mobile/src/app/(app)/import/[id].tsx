@@ -1,9 +1,10 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { TriangleAlert } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/api";
+import { useOnFocus } from "@/hooks";
 import { categoryLabel } from "@/categories";
 import { CategoryIcon } from "@/icons";
 import { formatMoney } from "@/money";
@@ -56,7 +57,7 @@ export default function ReviewImport() {
     }
   }, [id]);
   // Reload when coming back from "Split with…" so the split row moves to Done.
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useOnFocus(useCallback(() => { load(); }, [load]));
 
   const pending = useMemo(() => (st?.rows ?? []).filter((r) => r.status === "pending"), [st]);
   const done = useMemo(() => (st?.rows ?? []).filter((r) => r.status !== "pending"), [st]);

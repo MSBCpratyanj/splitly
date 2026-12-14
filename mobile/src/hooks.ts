@@ -1,6 +1,19 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+
+/**
+ * Run `effect` when the screen is showing: when it first appears, and each time you come back to it.
+ * Pass a stable function (useCallback). Unlike useFocusEffect, this reads whether the screen is focused
+ * right now, so it can't miss the first focus. It did after signing up: the app swaps from the sign-up
+ * screens to Home so fast that Home's focus event fired before it was listening, and Home kept spinning.
+ */
+export function useOnFocus(effect: () => unknown) {
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (focused) effect();
+  }, [focused, effect]);
+}
 
 /**
  * Load `path` from the API, and again whenever the screen comes back into focus
@@ -26,9 +39,7 @@ export function useApi<T>(path: string | null) {
     }
   }, [path]);
 
-  useFocusEffect(useCallback(() => {
-    load();
-  }, [load]));
+  useOnFocus(load);
 
   return { data, error, loading: !loaded && !error, refreshing, refresh: () => load(true), reload: () => load(), setData };
 }

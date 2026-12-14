@@ -1,8 +1,7 @@
-import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { api } from "@/api";
-import { useApi } from "@/hooks";
+import { useApi, useOnFocus } from "@/hooks";
 import { space, useColors } from "@/theme";
 import type { Activity } from "@/types";
 import { ActivityList } from "@/ui/ActivityList";
@@ -13,7 +12,7 @@ import { Empty, ErrorView, Loading } from "@/ui/List";
 export default function ActivityScreen() {
   const c = useColors();
   const { data, error, refreshing, refresh, reload } = useApi<Activity[]>("/activity/?limit=100");
-  useFocusEffect(useCallback(() => {
+  useOnFocus(useCallback(() => {
     api("/notifications/", { method: "POST" }).catch(() => undefined);
   }, []));
   return (
