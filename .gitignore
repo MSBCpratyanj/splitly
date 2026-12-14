@@ -11,3 +11,6 @@ backend/.dev_secret_key
 .DS_Store
 Thumbs.db
 *.log
+
+.mobile-export/
+mobile/.env
