@@ -37,16 +37,20 @@ const REPEATS: { value: RepeatInterval; label: string }[] = [
 ];
 const REMINDERS = [{ v: 0, l: "No reminder" }, { v: 1, l: "1 day before" }, { v: 2, l: "2 days before" }, { v: 3, l: "3 days before" }, { v: 5, l: "5 days before" }, { v: 7, l: "A week before" }];
 
+/** Pre-filled fields, e.g. "Split with…" on an imported bank line (linkRow: that line, linked to the new expense after saving). */
+type Prefill = { desc?: string; cost?: string; cur?: string; date?: string; cat?: string; notes?: string; linkRow?: string };
+
 /**
  * One form for every way of adding or changing an expense:
  * ?group= or ?friend= (new), ?edit=ID (change), ?copy=ID (duplicate, dated today), ?personal=1 (a private spend, Splitly Money).
  * With none of these, first ask who it's with.
  */
 export default function NewExpense() {
-  const params = useLocalSearchParams<{ group?: string; friend?: string; edit?: string; copy?: string; personal?: string }>();
+  const params = useLocalSearchParams<{ group?: string; friend?: string; edit?: string; copy?: string; personal?: string } & Prefill>();
   const [target, setTarget] = useState<{ group?: string; friend?: string }>({ group: params.group, friend: params.friend });
   if (!target.group && !target.friend && !params.edit && !params.copy && !params.personal) return <PickTarget onPick={setTarget} />;
-  return <ExpenseForm groupId={target.group} friendId={target.friend} editId={params.edit} copyId={params.copy} personalNew={params.personal === "1"} />;
+  const prefill: Prefill | undefined = params.desc ? { desc: params.desc, cost: params.cost, cur: params.cur, date: params.date, cat: params.cat, notes: params.notes, linkRow: params.linkRow } : undefined;
+  return <ExpenseForm groupId={target.group} friendId={target.friend} editId={params.edit} copyId={params.copy} personalNew={params.personal === "1"} prefill={prefill} />;
 }
 
 function PickTarget({ onPick }: { onPick: (t: { group?: string; friend?: string }) => void }) {
@@ -78,7 +82,7 @@ function PickTarget({ onPick }: { onPick: (t: { group?: string; friend?: string 
   );
 }
 
-function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNew }: { groupId?: string; friendId?: string; editId?: string; copyId?: string; personalNew?: boolean }) {
+function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNew, prefill }: { groupId?: string; friendId?: string; editId?: string; copyId?: string; personalNew?: boolean; prefill?: Prefill }) {
   const c = useColors();
   const { user: me } = useAuth();
   const toast = useToast();
@@ -89,14 +93,14 @@ function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNe
   const [groupId, setGroupId] = useState(groupParam);
   const [loadError, setLoadError] = useState("");
 
-  const [description, setDescription] = useState("");
-  const [cost, setCost] = useState("");
-  const [currency, setCurrency] = useState(me!.default_currency || "INR");
-  const [date, setDate] = useState(todayISO());
-  const [category, setCategory] = useState("general");
-  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [description, setDescription] = useState(prefill?.desc ?? "");
+  const [cost, setCost] = useState(prefill?.cost ? String(Number(prefill.cost)) : "");
+  const [currency, setCurrency] = useState(prefill?.cur || me!.default_currency || "INR");
+  const [date, setDate] = useState(prefill?.date || todayISO());
+  const [category, setCategory] = useState(prefill?.cat || "general");
+  const [categoryTouched, setCategoryTouched] = useState(!!prefill?.cat);
   const [suggested, setSuggested] = useState(false);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(prefill?.notes ?? "");
   const [tagText, setTagText] = useState("");
   const [repeat, setRepeat] = useState<RepeatInterval>("never");
   const [reminderDays, setReminderDays] = useState(3);
@@ -216,6 +220,10 @@ function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNe
       const saved = existing
         ? await api<Expense>(`/expenses/${existing.id}/`, { method: "PUT", body })
         : await api<Expense>("/expenses/", { method: "POST", body });
+      if (prefill?.linkRow) {
+        // Mark the bank line as handled, so it doesn't also get added as a personal spend.
+        await api(`/imports/rows/${prefill.linkRow}/link/`, { method: "POST", body: { expense: saved.id } }).catch(() => toast("Saved, but the bank line wasn't marked as done. Skip it in the review."));
+      }
       if (receipt) {
         try {
           await apiUpload(`/expenses/${saved.id}/receipt/`, receipt);

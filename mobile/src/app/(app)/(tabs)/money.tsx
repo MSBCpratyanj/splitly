@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChartColumn, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react-native";
+import { ChartColumn, ChevronLeft, FileUp, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { api } from "@/api";
@@ -85,6 +85,8 @@ export default function MoneyTab() {
         <View style={{ flex: 1 }}><Button title="Add a spend" small icon={<Plus size={16} color={c.onSolid} />} onPress={() => router.push("/expense/new?personal=1")} /></View>
         <View style={{ flex: 1 }}><Button title="Add income" small kind="secondary" icon={<Plus size={16} color={c.ink} />} onPress={() => router.push("/income/new")} /></View>
       </View>
+
+      <Button kind="link" title="Import a bank statement (CSV)" icon={<FileUp size={16} color={c.link} />} onPress={() => router.push("/import")} />
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }} accessibilityRole="toolbar">
         <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} style={iconBtn}><ChevronLeft size={22} color={c.ink} /></Pressable>

@@ -12,6 +12,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/auth";
 import { ThemePrefProvider, useThemePref } from "@/themePref";
 import { useColors } from "@/theme";
+import { AppLockProvider } from "@/lock";
+import { OfflineBanner } from "@/ui/OfflineBanner";
 import { ToastProvider } from "@/ui/Toast";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -46,6 +48,7 @@ function Routes() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
+    <OfflineBanner />
     </>
   );
 }
@@ -56,7 +59,9 @@ export default function RootLayout() {
       <ThemePrefProvider>
         <AuthProvider>
           <ToastProvider>
-            <Routes />
+            <AppLockProvider>
+              <Routes />
+            </AppLockProvider>
           </ToastProvider>
         </AuthProvider>
       </ThemePrefProvider>

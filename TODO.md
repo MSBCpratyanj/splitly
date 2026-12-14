@@ -99,7 +99,7 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 | # | Screen | Area | Phase | Web | Status |
 |---|---|---|---|---|---|
 | 1 | Splash / loading | Auth | 1 | - | Previewed |
-| 2 | Welcome (intro slides) | Auth | 1 | - | Todo |
+| 2 | Welcome (intro slides) | Auth | 1 | - | Previewed |
 | 3 | Login | Auth | 1 | Yes | Previewed |
 | 4 | Register (create account) | Auth | 1 | Yes | Built |
 | 5 | Register from invite link | Auth | 1 | Yes | Built |
@@ -141,22 +141,22 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 | 41 | Add personal expense | Money | 3 | Yes | Built |
 | 42 | Budgets (list, set, edit) | Money | 3 | Yes | Built |
 | 43 | Income (add, edit) | Money | 3 | Yes | Previewed |
-| 44 | Import statement: pick CSV | Money | 4 | Yes | Todo |
-| 45 | Import statement: review rows | Money | 4 | Yes | Todo |
+| 44 | Import statement: pick CSV | Money | 4 | Yes | Previewed |
+| 45 | Import statement: review rows | Money | 4 | Yes | Previewed |
 | 46 | Accounts (banks, cards) and transfers | Money | Later | No | Later |
 | 47 | Edit profile (name, currency, UPI ID, photo) | Profile | 2 | Yes | Built |
 | 48 | Change password | Profile | 2 | Yes | Built |
 | 49 | Notification settings | Profile | 3 | Yes | Built |
 | 50 | Appearance (light / dark / system) | Profile | 2 | Yes | Previewed |
-| 51 | App lock (PIN / fingerprint / face) | Profile | 4 | No | Todo |
+| 51 | App lock (phone PIN / fingerprint / face; on-phone only) | Profile | 4 | No | Built |
 | 52 | Push notifications (permission + tap to open) | System | 4 | No | Later |
-| 53 | Offline view and retry banner | System | 4 | No | Todo |
+| 53 | Offline banner (keeps loaded screens; no offline saving) | System | 4 | No | Built |
 | 54 | Delete account and export my data | Profile | Later | No | Later |
-| 55 | About, privacy policy, terms | Profile | 4 | No | Todo |
+| 55 | About and your data (real privacy policy + terms still to be written before store release) | Profile | 4 | No | Previewed |
 
 **How much is built:** see the count line below; it is updated whenever a screen changes status.
 
-**Mobile build progress:** 45 of 55 screens built (Phases 1-3): 25 previewed by hand in the web preview, 20 built but not yet looked at, 0 tried on a real phone. 6 to go in Phase 4 (welcome slides, statement import x2, app lock, offline banner, about); 4 are Later (Google sign-in needs client IDs, accounts/transfers, push notifications, delete account).
+**Mobile build progress:** 51 of 55 screens built (Phases 1-4): 29 previewed by hand in the web preview, 22 built but not yet looked at, 0 tried on a real phone. 4 are Later (Google sign-in needs client IDs, accounts/transfers, push notifications, delete account). Next: try it on a real phone (development build), and write a real privacy policy and terms before any store release.
 
 **Mobile engineering tasks**
 - [x] Expo project, TypeScript, Expo Router navigation, secure token storage, API client (`mobile/`)

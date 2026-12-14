@@ -1,5 +1,6 @@
-import { Link } from "expo-router";
-import { useRef, useState } from "react";
+import { Link, router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { storage, WELCOME_SEEN } from "@/storage";
 import { View } from "react-native";
 import { useAuth } from "@/auth";
 import { Button } from "@/ui/Button";
@@ -14,6 +15,11 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<InputRef>(null);
+
+  // First launch: show the welcome slides once.
+  useEffect(() => {
+    storage.get(WELCOME_SEEN).then((seen) => { if (!seen) router.replace("/welcome"); }).catch(() => undefined);
+  }, []);
 
   const submit = async () => {
     if (busy) return;

@@ -35,6 +35,12 @@
           "photosPermission": "Splitly uses your photos to attach receipts and set your profile photo.",
           "cameraPermission": "Splitly uses the camera to photograph receipts."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Splitly uses Face ID to unlock the app when app lock is on."
+        }
       ]
     ],
     "scheme": "splitly",

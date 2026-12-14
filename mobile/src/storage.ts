@@ -13,3 +13,4 @@ export const storage = {
   remove: (key: string): Promise<void> =>
     Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.removeItem(key)) : SecureStore.deleteItemAsync(key),
 };
+export const WELCOME_SEEN = "splitly_welcome_seen";

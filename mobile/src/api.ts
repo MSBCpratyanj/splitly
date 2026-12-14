@@ -78,8 +78,9 @@ export async function api<T = unknown>(path: string, options: { method?: string;
 export interface PickedFile { uri: string; name: string; type: string }
 
 /** Upload a file as multipart "file", e.g. a receipt or profile photo. */
-export async function apiUpload<T = unknown>(path: string, file: PickedFile): Promise<T> {
+export async function apiUpload<T = unknown>(path: string, file: PickedFile, fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
   if (Platform.OS === "web") {
     form.append("file", await (await fetch(file.uri)).blob(), file.name);
   } else {
