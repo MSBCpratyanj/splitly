@@ -6,7 +6,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
     <div className="auth">
       <aside className="auth-side" aria-hidden="true">
         <div className="brand big">
-          <span className="logo">S</span> Splitly
+          <img className="logo" src="/logo-tile.png" alt="" width="30" height="30" /> Splitly
         </div>
         <div>
           <h1>Split the bill, not the friendship.</h1>
@@ -26,7 +26,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
       <main className="auth-main">
         <div className="auth-card">
           <div className="brand big">
-            <span className="logo">S</span> Splitly
+            <img className="logo" src="/logo-tile.png" alt="" width="30" height="30" /> Splitly
           </div>
           {children}
         </div>

@@ -112,7 +112,7 @@ export default function Layout() {
     <div className="app">
       <header className="topbar">
         <NavLink to="/" className="brand">
-          <span className="logo">S</span> Splitly
+          <img className="logo" src="/logo-tile.png" alt="" width="30" height="30" /> Splitly
         </NavLink>
         <form
           className="top-search"

@@ -146,14 +146,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .topbar .btn.ghost { color: #cfd9d5; min-height: 34px; }
 .topbar .btn.ghost:hover { background: var(--chrome-2); color: #fff; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 750; font-size: 1.3rem; letter-spacing: -0.02em; }
-.logo {
-  width: 30px; height: 30px; border-radius: 9px; background: var(--marigold); color: var(--ink);
-  display: grid; place-items: center; font-weight: 800; font-size: 1.05rem;
-  /* the mark: a bill torn in two */
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 58% 100%, 50% 88%, 42% 100%, 0 100%);
-}
+/* The logo: two smiling halves of a torn receipt (public/logo-tile.png, same artwork as the app icon). */
+.logo { width: 30px; height: 30px; display: block; flex: none; }
 .brand.big { font-size: var(--fs-xxl); color: var(--ink); }
-.brand.big .logo { width: 46px; height: 46px; border-radius: 12px; font-size: 1.5rem; }
+.brand.big .logo { width: 46px; height: 46px; }
 
 .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1200px; margin: 0 auto; gap: 28px; padding: 24px 24px 60px; }
 .sidebar { display: flex; flex-direction: column; gap: 1px; padding-top: 4px; }

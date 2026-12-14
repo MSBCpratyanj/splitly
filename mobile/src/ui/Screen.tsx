@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useColors } from "../theme";
 import { Text } from "./Text";
@@ -20,14 +20,12 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   );
 }
 
-/** The Splitly mark: a bill torn in two, as on the website. */
+/** The Splitly logo (two smiling halves of a torn receipt) and name. Same artwork as the app icon. */
 export function Brand({ size = 44 }: { size?: number }) {
-  const c = useColors();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: c.marigold, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: "#1e2b2f", fontSize: size * 0.5, fontFamily: "BricolageGrotesque_700Bold" }}>S</Text>
-      </View>
+      <Image source={require("../../assets/logo-tile.png")} style={{ width: size, height: size }} accessibilityIgnoresInvertColors
+             accessible={false} />
       <Text style={{ fontSize: size * 0.75, lineHeight: size, fontFamily: "BricolageGrotesque_700Bold" }}>Splitly</Text>
     </View>
   );

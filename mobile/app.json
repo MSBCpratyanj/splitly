@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1E2B2F",
+        "backgroundColor": "#0D232A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,7 +27,19 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0D232A",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0D232A"
+          }
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-image-picker",
@@ -44,6 +56,7 @@
       ]
     ],
     "scheme": "splitly",
-    "newArchEnabled": true
+    "newArchEnabled": true,
+    "primaryColor": "#F4B421"
   }
 }
