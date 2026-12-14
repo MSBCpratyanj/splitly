@@ -28,6 +28,7 @@ export default function Groups() {
           ))}
         </Card>
       )}
+      <Button kind="link" title="Got an invite link? Join a group" onPress={() => router.push("/join")} />
     </TabPage>
   );
 }

@@ -28,7 +28,14 @@
       "expo-secure-store",
       "expo-font",
       "expo-splash-screen",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Splitly uses your photos to attach receipts and set your profile photo.",
+          "cameraPermission": "Splitly uses the camera to photograph receipts."
+        }
+      ]
     ],
     "scheme": "splitly",
     "newArchEnabled": true

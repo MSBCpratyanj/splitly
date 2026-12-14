@@ -73,3 +73,33 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   }
   return data as T;
 }
+
+/** A file picked on the phone (camera or gallery). */
+export interface PickedFile { uri: string; name: string; type: string }
+
+/** Upload a file as multipart "file", e.g. a receipt or profile photo. */
+export async function apiUpload<T = unknown>(path: string, file: PickedFile): Promise<T> {
+  const form = new FormData();
+  if (Platform.OS === "web") {
+    form.append("file", await (await fetch(file.uri)).blob(), file.name);
+  } else {
+    // React Native's FormData takes {uri, name, type} and streams the file itself.
+    form.append("file", file as unknown as Blob);
+  }
+  const token = await tokenStore.get();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api${path}`, { method: "POST", headers: token ? { Authorization: `Token ${token}` } : {}, body: form });
+  } catch {
+    throw new ApiError(0, "Can't reach Splitly. Check your internet connection and try again.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, errorMessage(data));
+  return data as T;
+}
+
+/** Headers for loading a private file (a receipt image) straight into <Image>. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await tokenStore.get();
+  return token ? { Authorization: `Token ${token}` } : {};
+}

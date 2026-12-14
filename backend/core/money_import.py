@@ -222,9 +222,11 @@ def income_list(request):
     return Response([_income_data(i) for i in qs[:500]])
 
 
-@api_view(["PUT", "DELETE"])
+@api_view(["GET", "PUT", "DELETE"])
 def income_detail(request, pk):
     inc = get_object_or_404(Income, pk=pk, user=request.user)
+    if request.method == "GET":
+        return Response(_income_data(inc))
     if request.method == "DELETE":
         inc.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

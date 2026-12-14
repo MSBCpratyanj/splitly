@@ -1,4 +1,8 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { Bell, Search } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { Pressable } from "react-native";
+import { api } from "@/api";
 import { View } from "react-native";
 import { useAuth } from "@/auth";
 import { useApi } from "@/hooks";
@@ -38,6 +42,26 @@ export default function Home() {
   const activity = useApi<Activity[]>("/activity/?limit=5");
   const refreshing = totals.refreshing || friends.refreshing;
   const refresh = () => { totals.refresh(); friends.refresh(); groups.refresh(); activity.refresh(); };
+  const [unread, setUnread] = useState(0);
+  useFocusEffect(useCallback(() => {
+    api<{ unread: number }>("/notifications/").then((r) => setUnread(r.unread)).catch(() => undefined);
+  }, []));
+  const iconBtn = { width: 44, height: 44, borderRadius: 22, alignItems: "center" as const, justifyContent: "center" as const };
+  const headerRight = (
+    <View style={{ flexDirection: "row", gap: 2 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Search expenses" onPress={() => router.push("/search")} style={iconBtn}>
+        <Search size={22} color={c.ink} />
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Activity, ${unread} new` : "Activity"} onPress={() => router.push("/activity")} style={iconBtn}>
+        <Bell size={22} color={c.ink} />
+        {unread > 0 && (
+          <View style={{ position: "absolute", top: 6, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.marigold, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ color: "#1e2b2f", fontSize: 11, lineHeight: 13, fontFamily: "AtkinsonHyperlegibleNext_700Bold" }}>{unread > 9 ? "9+" : unread}</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
 
   const t = totals.data;
   const owed = t ? side(t.you_are_owed, t.you_are_owed_converted) : 0;
@@ -49,7 +73,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabPage title={`Hi ${user?.name.split(" ")[0] ?? ""}`} refreshing={refreshing} onRefresh={refresh} fabSpace>
+      <TabPage title={`Hi ${user?.name.split(" ")[0] ?? ""}`} right={headerRight} refreshing={refreshing} onRefresh={refresh} fabSpace>
         {totals.error ? <ErrorView message={totals.error} onRetry={totals.reload} /> : !t ? <Loading /> : (
           // The tally: what comes to you against what you owe.
           <View style={{ backgroundColor: c.sheet, borderColor: c.line, borderWidth: 0.5, borderRadius: radius.l, padding: space.l, gap: space.m }}

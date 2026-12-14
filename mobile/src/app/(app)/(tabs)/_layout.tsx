@@ -1,20 +1,12 @@
 import { Tabs } from "expo-router";
-import { Bell, House, User, Users, UsersRound } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { House, User, Users, UsersRound, Wallet } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api } from "@/api";
 import { font, useColors } from "@/theme";
 
+/** Five tabs. Activity lives behind the bell on Home (with the unread badge) to keep the bar uncluttered. */
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [unread, setUnread] = useState(0);
-  // Refresh the Activity badge whenever the tab bar comes back into view.
-  useFocusEffect(useCallback(() => {
-    api<{ unread: number }>("/notifications/").then((r) => setUnread(r.unread)).catch(() => undefined);
-  }, []));
-
   return (
     <Tabs
       screenOptions={{
@@ -30,16 +22,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color, size }) => <House color={color} size={size} /> }} />
       <Tabs.Screen name="groups" options={{ title: "Groups", tabBarIcon: ({ color, size }) => <UsersRound color={color} size={size} /> }} />
       <Tabs.Screen name="friends" options={{ title: "Friends", tabBarIcon: ({ color, size }) => <Users color={color} size={size} /> }} />
-      <Tabs.Screen
-        name="activity"
-        options={{
-          title: "Activity",
-          tabBarIcon: ({ color, size }) => <Bell color={color} size={size} />,
-          tabBarBadge: unread ? (unread > 9 ? "9+" : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: c.marigold, color: "#1e2b2f", fontFamily: font.bodyBold },
-        }}
-        listeners={{ focus: () => setUnread(0) }}
-      />
+      <Tabs.Screen name="money" options={{ title: "Money", tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} /> }} />
       <Tabs.Screen name="profile" options={{ title: "You", tabBarIcon: ({ color, size }) => <User color={color} size={size} /> }} />
     </Tabs>
   );

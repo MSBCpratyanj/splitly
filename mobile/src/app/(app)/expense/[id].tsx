@@ -1,6 +1,6 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { goBack } from "@/nav";
-import { Send, Trash2 } from "lucide-react-native";
+import { Copy, Pencil, Send, Trash2 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +19,7 @@ import { Card, ErrorView, Loading, Row, SectionTitle } from "@/ui/List";
 import { Text } from "@/ui/Text";
 import { useToast } from "@/ui/Toast";
 import { timeAgo } from "@/ui/ActivityList";
+import { ReceiptSection } from "@/ui/Receipt";
 
 interface Revision { id: number; action: "created" | "updated" | "deleted" | "restored"; user: string; changes: { field: string; old: string; new: string }[]; created_at: string }
 
@@ -118,7 +119,33 @@ export default function ExpenseScreen() {
               );
             })}
           </Card>
+          {!e.deleted_at && !e.is_payment && (
+            <View style={{ flexDirection: "row", gap: space.s }}>
+              <View style={{ flex: 1 }}><Button kind="secondary" small title="Edit" icon={<Pencil size={16} color={c.ink} />} onPress={() => router.push(`/expense/new?edit=${e.id}`)} /></View>
+              <View style={{ flex: 1 }}><Button kind="secondary" small title="Duplicate" icon={<Copy size={16} color={c.ink} />} onPress={() => router.push(`/expense/new?copy=${e.id}`)} /></View>
+            </View>
+          )}
+          {e.is_payment && !e.deleted_at && <Text variant="small" tone="muted">To change a payment, delete it and record it again.</Text>}
+          {e.repeat_interval !== "never" && e.next_repeat_date && (
+            <Text variant="small" tone="muted">Repeats {e.repeat_interval}. Next copy on {new Date(e.next_repeat_date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.</Text>
+          )}
+          {e.items.length > 0 && (
+            <Card>
+              {e.items.map((it, i) => (
+                <Row key={i} first={i === 0} title={it.name} subtitle={e.shares.filter((s) => it.users.includes(s.user.id)).map((s) => (s.user.id === me!.id ? "You" : s.user.name)).join(", ")}
+                     right={<Text style={{ fontVariant: ["tabular-nums"] }}>{formatMoney(it.price, e.currency)}</Text>} />
+              ))}
+            </Card>
+          )}
           {e.notes ? <View style={{ backgroundColor: c.sheet, borderRadius: radius.m, padding: space.m }}><Text>{e.notes}</Text></View> : null}
+
+          {!e.is_payment && !e.deleted_at && (
+            <>
+              <SectionTitle>Receipt</SectionTitle>
+              <ReceiptSection expense={e} onChange={setData} toast={toast} />
+            </>
+          )}
+          {e.tags.length > 0 && <Text variant="small" tone="muted">Tags: {e.tags.map((t) => `#${t}`).join(" ")}</Text>}
 
           <SectionTitle>Comments</SectionTitle>
           {comments.length === 0 && <Text variant="small" tone="muted">No comments yet.</Text>}

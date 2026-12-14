@@ -1,6 +1,10 @@
 import { goBack } from "@/nav";
 import { useState } from "react";
-import { api } from "@/api";
+import { View } from "react-native";
+import { api, apiUpload, type PickedFile } from "@/api";
+import { space } from "@/theme";
+import { Avatar } from "@/ui/Avatar";
+import { PhotoButtons } from "@/ui/Receipt";
 import { useAuth } from "@/auth";
 import { CURRENCIES, type Me } from "@/types";
 import { Button } from "@/ui/Button";
@@ -21,6 +25,20 @@ export default function EditProfile() {
   const [sheet, setSheet] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const setPhoto = async (f: PickedFile | null) => {
+    setPhotoBusy(true);
+    setError("");
+    try {
+      if (f) setUser(await apiUpload<Me>("/auth/me/avatar/", f));
+      else setUser(await api<Me>("/auth/me/avatar/", { method: "DELETE" }));
+      toast(f ? "Photo updated" : "Photo removed");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not change the photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
   const save = async () => {
     if (!name.trim()) return setError("Enter your name.");
     setBusy(true);
@@ -43,7 +61,12 @@ export default function EditProfile() {
       <Text variant="small" tone="muted">Used for new expenses and for totals across currencies.</Text>
       <Input label="Your UPI ID (optional)" value={upi} onChangeText={setUpi} placeholder="name@okbank"
              hint="Lets friends who owe you pay with any UPI app. Only friends and group members see it." />
-      <Text variant="small" tone="muted">Profile photo: coming soon in the app. You can set one on the website.</Text>
+      <View style={{ alignItems: "center", gap: space.s }}>
+        <Avatar id={user!.id} name={user!.name} url={user!.avatar_url} size={84} />
+        <View style={{ alignSelf: "stretch" }}><PhotoButtons square onPicked={setPhoto} onError={setError} busy={photoBusy} /></View>
+        {user!.avatar_url && <Button kind="link" small title="Remove photo" onPress={() => setPhoto(null)} disabled={photoBusy} />}
+        <Text variant="small" tone="muted">JPG, PNG or WEBP, up to 2 MB. Friends see it next to your name.</Text>
+      </View>
       <Sheet visible={sheet} title="Default currency" onClose={() => setSheet(false)}>
         {(CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES]).map((cur) => (
           <Choice key={cur} label={cur} selected={cur === currency} onPress={() => { setCurrency(cur); setSheet(false); }} />

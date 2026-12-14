@@ -130,5 +130,7 @@ class MoneyImportTests(SplitlyAPITestCase):
         u = self.client.put(f"/api/income/{r.data['id']}/", {"description": "Logo design", "amount": "5500", "date": "2026-12-10",
                                                              "category": "freelance"}, format="json")
         self.assertEqual(u.data["amount"], "5500.00")
+        self.assertEqual(self.client.get(f"/api/income/{r.data['id']}/").data["description"], "Logo design")
         self.auth(self.t_b)
+        self.assertEqual(self.client.get(f"/api/income/{r.data['id']}/").status_code, 404)  # someone else's income stays private
         self.assertEqual(self.client.delete(f"/api/income/{r.data['id']}/").status_code, 404)

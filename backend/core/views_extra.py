@@ -277,8 +277,9 @@ def serve_avatar(request, token):
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def auth_config(request):
-    """What the login page needs to know. google_client_id is null when Google sign-in isn't set up."""
-    return Response({"google_client_id": settings.GOOGLE_CLIENT_ID or None})
+    """What the login page and the mobile app need to know. google_client_id is null when Google sign-in isn't set up.
+    frontend_url lets the app build share links (group invites) that open the website."""
+    return Response({"google_client_id": settings.GOOGLE_CLIENT_ID or None, "frontend_url": settings.FRONTEND_URL})
 
 
 def verify_google_credential(credential):

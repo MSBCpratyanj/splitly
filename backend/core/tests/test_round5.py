@@ -184,6 +184,6 @@ class Round5Tests(SplitlyAPITestCase):
         self.assertEqual(self.google(email="asha@example.com", sub="g-asha").status_code, 200)  # links existing account
         self.assertEqual(self.google(email="asha@example.com", sub="g-other").status_code, 400)  # different Google account
         self.client.credentials()
-        self.assertEqual(self.client.get("/api/auth/config/").data, {"google_client_id": None})
+        self.assertIsNone(self.client.get("/api/auth/config/").data["google_client_id"])
         r = self.client.post("/api/auth/google/", {"credential": "x"}, format="json")
         self.assertEqual(r.status_code, 400)  # not configured

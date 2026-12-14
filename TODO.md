@@ -111,42 +111,42 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 | 11 | Home / Dashboard (balances, you owe / owed) | Tabs | 2 | Yes | Previewed |
 | 12 | Groups list | Tabs | 2 | Yes | Previewed |
 | 13 | Friends list | Tabs | 2 | Yes | Previewed |
-| 14 | Activity feed + unread badge | Tabs | 2 | Yes | Built |
-| 15 | Money overview | Tabs | 3 | Yes | Todo |
+| 14 | Activity feed + unread badge (bell on Home; Money took its tab) | Tabs | 2 | Yes | Built |
+| 15 | Money overview | Tabs | 3 | Yes | Previewed |
 | 16 | Profile / More menu | Tabs | 2 | Yes | Previewed |
 | 17 | New group | Groups | 2 | Yes | Built |
 | 18 | Group detail: Expenses | Groups | 2 | Yes | Previewed |
 | 19 | Group detail: Balances and suggested payments | Groups | 2 | Yes | Previewed |
-| 20 | Group detail: Bills | Groups | 3 | Yes | Todo |
-| 21 | Group detail: Notes (whiteboard) | Groups | 3 | Yes | Todo |
-| 22 | Group detail: Spending charts | Groups | 3 | Yes | Todo |
-| 23 | Group settings (rename, members, default split, leave, delete) | Groups | 3 | Yes | Todo |
+| 20 | Group detail: Bills | Groups | 3 | Yes | Previewed |
+| 21 | Group detail: Notes (whiteboard) | Groups | 3 | Yes | Previewed |
+| 22 | Group detail: Spending charts | Groups | 3 | Yes | Previewed |
+| 23 | Group settings (rename, members, default split, leave, delete) | Groups | 3 | Yes | Previewed |
 | 24 | Add member to group | Groups | 2 | Yes | Built |
-| 25 | Group invite link (share) | Groups | 3 | Yes | Todo |
-| 26 | Join group (from invite link) | Groups | 3 | Yes | Todo |
+| 25 | Group invite link (share) | Groups | 3 | Yes | Previewed |
+| 26 | Join group (from invite link) | Groups | 3 | Yes | Previewed |
 | 27 | Add friend | Friends | 2 | Yes | Built |
 | 28 | Friend detail (shared expenses, balance) | Friends | 2 | Yes | Built |
 | 29 | Add expense (equal / exact / percent / shares / adjustment) | Expenses | 2 | Yes | Previewed |
-| 30 | Add expense: itemized split | Expenses | 3 | Yes | Todo |
+| 30 | Add expense: itemized split | Expenses | 3 | Yes | Previewed |
 | 31 | Pick who paid / multiple payers | Expenses | 2 | Yes | Built |
 | 32 | Pick category (with suggestion) | Expenses | 2 | Yes | Previewed |
 | 33 | Expense detail (shares, comments, history) | Expenses | 2 | Yes | Previewed |
-| 34 | Edit / duplicate expense | Expenses | 3 | Yes | Todo |
-| 35 | Receipt: take photo / attach / view | Expenses | 3 | Yes | Todo |
+| 34 | Edit / duplicate expense | Expenses | 3 | Yes | Previewed |
+| 35 | Receipt: take photo / attach / view | Expenses | 3 | Yes | Previewed |
 | 36 | Settle up (record payment) | Payments | 2 | Yes | Previewed |
-| 37 | Pay with UPI (opens UPI app) | Payments | 3 | Yes | Todo |
-| 38 | Remind someone | Payments | 3 | Yes | Todo |
-| 39 | Search all expenses | Tools | 3 | Yes | Todo |
-| 40 | Spending charts (all groups) | Tools | 3 | Yes | Todo |
-| 41 | Add personal expense | Money | 3 | Yes | Todo |
-| 42 | Budgets (list, set, edit) | Money | 3 | Yes | Todo |
-| 43 | Income (add, edit) | Money | 3 | Yes | Todo |
+| 37 | Pay with UPI (opens UPI app) | Payments | 3 | Yes | Built |
+| 38 | Remind someone | Payments | 3 | Yes | Built |
+| 39 | Search all expenses | Tools | 3 | Yes | Previewed |
+| 40 | Spending charts (all groups) | Tools | 3 | Yes | Built |
+| 41 | Add personal expense | Money | 3 | Yes | Built |
+| 42 | Budgets (list, set, edit) | Money | 3 | Yes | Built |
+| 43 | Income (add, edit) | Money | 3 | Yes | Previewed |
 | 44 | Import statement: pick CSV | Money | 4 | Yes | Todo |
 | 45 | Import statement: review rows | Money | 4 | Yes | Todo |
 | 46 | Accounts (banks, cards) and transfers | Money | Later | No | Later |
 | 47 | Edit profile (name, currency, UPI ID, photo) | Profile | 2 | Yes | Built |
 | 48 | Change password | Profile | 2 | Yes | Built |
-| 49 | Notification settings | Profile | 3 | Yes | Todo |
+| 49 | Notification settings | Profile | 3 | Yes | Built |
 | 50 | Appearance (light / dark / system) | Profile | 2 | Yes | Previewed |
 | 51 | App lock (PIN / fingerprint / face) | Profile | 4 | No | Todo |
 | 52 | Push notifications (permission + tap to open) | System | 4 | No | Later |
@@ -156,7 +156,7 @@ Legend: **Previewed** = built and checked by hand in the web preview of the app 
 
 **How much is built:** see the count line below; it is updated whenever a screen changes status.
 
-**Mobile build progress:** 27 of 55 screens built (Phases 1 and 2): 13 previewed by hand in the web preview, 14 built but not yet looked at, 0 tried on a real phone. Google sign-in (10) is waiting on Google client IDs. 27 to go (Phases 3-4).
+**Mobile build progress:** 45 of 55 screens built (Phases 1-3): 25 previewed by hand in the web preview, 20 built but not yet looked at, 0 tried on a real phone. 6 to go in Phase 4 (welcome slides, statement import x2, app lock, offline banner, about); 4 are Later (Google sign-in needs client IDs, accounts/transfers, push notifications, delete account).
 
 **Mobile engineering tasks**
 - [x] Expo project, TypeScript, Expo Router navigation, secure token storage, API client (`mobile/`)

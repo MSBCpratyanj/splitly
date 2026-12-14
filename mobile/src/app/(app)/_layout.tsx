@@ -15,6 +15,9 @@ export default function AppLayout() {
       <Stack.Screen name="settle" options={modal} />
       <Stack.Screen name="profile/edit" options={modal} />
       <Stack.Screen name="profile/password" options={modal} />
+      <Stack.Screen name="join/index" options={modal} />
+      <Stack.Screen name="budget" options={modal} />
+      <Stack.Screen name="income/new" options={modal} />
     </Stack>
   );
 }

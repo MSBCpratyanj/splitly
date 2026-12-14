@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { KeyRound, LogOut, Palette, UserPen } from "lucide-react-native";
+import { KeyRound, LogOut, Palette, UserPen, Bell } from "lucide-react-native";
 import { Alert, Platform, View } from "react-native";
 import { useAuth } from "@/auth";
 import { space, useColors } from "@/theme";
@@ -32,8 +32,9 @@ export default function Profile() {
         <Text tone="muted">{user!.email}</Text>
       </View>
       <Card>
-        <Row first left={icon(UserPen)} title="Edit profile" subtitle={`Name, default currency (${user!.default_currency}), UPI ID`} onPress={() => router.push("/profile/edit")} />
+        <Row first left={icon(UserPen)} title="Edit profile" subtitle={`Photo, name, currency (${user!.default_currency}), UPI ID`} onPress={() => router.push("/profile/edit")} />
         <Row left={icon(KeyRound)} title={user!.has_password ? "Change password" : "Set a password"} onPress={() => router.push("/profile/password")} />
+        <Row left={icon(Bell)} title="Notifications" subtitle={user!.email_notifications ? "Emails on" : "Emails off"} onPress={() => router.push("/profile/notifications")} />
         <Row left={icon(Palette)} title="Appearance" subtitle={pref === "system" ? "Match my phone" : pref === "dark" ? "Dark" : "Light"} onPress={() => router.push("/profile/appearance")} />
       </Card>
       <Card>
