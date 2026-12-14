@@ -1,4 +1,5 @@
-import { CATEGORY_TREE } from "../categories";
+import { CATEGORY_TREE, isOwnCategory } from "../categories";
+import { createOwnCategory, useOwnCategories } from "../ownCategories";
 import { Repeat } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
@@ -46,7 +47,23 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
   const [cost, setCost] = useState(base ? String(Number(base.cost)) : "");
   const [currency, setCurrency] = useState(base?.currency ?? defaultCurrency);
   const [date, setDate] = useState(existing?.date ?? (keepDate && copyOf ? copyOf.date : today())); // a duplicate is dated today
-  const [category, setCategory] = useState(base?.category ?? "general");
+  // Your own categories are for personal spends only: a shared copy of one starts as General.
+  const [category, setCategory] = useState(base && !personal && isOwnCategory(base.category) ? "general" : (base?.category ?? "general"));
+  const own = useOwnCategories();
+  const [newCat, setNewCat] = useState<string | null>(null); // typing a new category's name
+  const [newCatError, setNewCatError] = useState("");
+  const addCategory = async () => {
+    if (!newCat?.trim()) return;
+    try {
+      const made = await createOwnCategory(newCat);
+      setCategory(made.key);
+      setCategoryTouched(true);
+      setNewCat(null);
+      setNewCatError("");
+    } catch (err) {
+      setNewCatError(err instanceof Error ? err.message : "Could not add it.");
+    }
+  };
   const [notes, setNotes] = useState(base?.notes ?? "");
   const [splitType, setSplitType] = useState<SplitType>(base?.split_type ?? groupDefault?.default_split_type ?? "equal");
   const [repeat, setRepeat] = useState<RepeatInterval>(existing?.repeat_interval ?? "never");
@@ -81,7 +98,7 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
   useEffect(() => {
     if (categoryTouched || description.trim().length < 3) return;
     const t = setTimeout(() => {
-      api<{ category: string | null }>(`/categories/suggest/?q=${encodeURIComponent(description.trim())}`)
+      api<{ category: string | null }>(`/categories/suggest/?q=${encodeURIComponent(description.trim())}${personal ? "&personal=1" : ""}`)
         .then((r) => {
           if (r.category) {
             setCategory(r.category);
@@ -178,7 +195,16 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
           <span>
             Category{suggested && <span className="hint"> (suggested)</span>}
           </span>
-          <select value={category} onChange={(e) => { setCategory(e.target.value); setCategoryTouched(true); setSuggested(false); }}>
+          <select value={category} onChange={(e) => {
+            if (e.target.value === "__new__") { setNewCat(""); return; }
+            setCategory(e.target.value); setCategoryTouched(true); setSuggested(false);
+          }}>
+            {personal && (
+              <optgroup label="Your categories">
+                {own.map((oc) => <option key={oc.key} value={oc.key}>{oc.name}</option>)}
+                <option value="__new__">+ New category…</option>
+              </optgroup>
+            )}
             {Object.entries(CATEGORY_TREE).map(([k, c]) =>
               Object.keys(c.children).length === 0 ? (
                 <option key={k} value={k}>{c.label}</option>
@@ -193,6 +219,15 @@ export default function ExpenseForm({ people, groupId, group, existing, copyOf, 
             )}
           </select>
         </label>
+        {newCat !== null && (
+          <span className="new-cat">
+            <input value={newCat} onChange={(e) => setNewCat(e.target.value)} maxLength={40} placeholder="New category, e.g. Pets" aria-label="New category name" autoFocus
+                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCategory(); } }} />
+            <button type="button" className="btn small" onClick={addCategory} disabled={!newCat.trim()}>Add</button>
+            <button type="button" className="link small" onClick={() => { setNewCat(null); setNewCatError(""); }}>Cancel</button>
+            {newCatError && <span className="error small">{newCatError}</span>}
+          </span>
+        )}
       </div>
       <div className="row">
         <label>

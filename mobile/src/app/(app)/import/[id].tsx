@@ -4,13 +4,14 @@ import { useCallback, useMemo, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/api";
-import { CATEGORY_TREE, categoryLabel } from "@/categories";
+import { categoryLabel, isOwnCategory } from "@/categories";
 import { CategoryIcon } from "@/icons";
 import { formatMoney } from "@/money";
 import { font, radius, space, useColors } from "@/theme";
 import { INCOME_CATEGORIES, type ImportedRow, type StatementImport } from "@/types";
 import { Button } from "@/ui/Button";
 import { confirm } from "@/ui/confirm";
+import { CategoryChoices } from "@/ui/CategoryPicker";
 import { Choice, PickerField } from "@/ui/Fields";
 import { Header } from "@/ui/Header";
 import { Card, ErrorView, Loading, Row, SectionTitle } from "@/ui/List";
@@ -89,7 +90,9 @@ export default function ReviewImport() {
   const split = (r: ImportedRow) => {
     const ch = choices[r.id];
     const q = new URLSearchParams({
-      desc: ch?.description || r.merchant, cost: r.amount, cur: st!.currency, date: r.date, cat: ch?.category || r.suggested_category,
+      // Your own categories are for personal spends only, so a shared copy starts in a standard one.
+      desc: ch?.description || r.merchant, cost: r.amount, cur: st!.currency, date: r.date,
+      cat: isOwnCategory(ch?.category ?? "") ? "general" : ch?.category || r.suggested_category,
       notes: `From ${st!.filename}: ${r.description}`.slice(0, 300), linkRow: String(r.id),
     });
     router.push(`/expense/new?${q.toString()}`);
@@ -166,16 +169,7 @@ export default function ReviewImport() {
 
       <Sheet visible={!!catFor} title="Category" onClose={() => setCatFor(null)}>
         {catFor && (catFor.direction === "debit"
-          ? Object.entries(CATEGORY_TREE).map(([k, cat]) => (
-            <View key={k}>
-              <Choice label={cat.label} left={<CategoryIcon category={k} />} selected={choices[catFor.id]?.category === k} onPress={() => { set(catFor.id, { category: k }); setCatFor(null); }} />
-              {Object.entries(cat.children).map(([ck, cl]) => (
-                <View key={ck} style={{ paddingLeft: 36 }}>
-                  <Choice label={cl} selected={choices[catFor.id]?.category === `${k}/${ck}`} onPress={() => { set(catFor.id, { category: `${k}/${ck}` }); setCatFor(null); }} />
-                </View>
-              ))}
-            </View>
-          ))
+          ? <CategoryChoices personal value={choices[catFor.id]?.category ?? ""} onPick={(k) => { set(catFor.id, { category: k }); setCatFor(null); }} />
           : Object.entries(INCOME_CATEGORIES).map(([k, l]) => (
             <Choice key={k} label={l} selected={choices[catFor.id]?.category === k} onPress={() => { set(catFor.id, { category: k }); setCatFor(null); }} />
           )))}

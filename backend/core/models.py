@@ -249,6 +249,23 @@ class Budget(models.Model):
         ordering = ["category"]
 
 
+class UserCategory(models.Model):
+    """A category someone made for their own personal spends (e.g. "Pets"). Private to them.
+    Expenses and budgets refer to it as "my/<id>" (see categories.custom_key)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="own_categories")
+    name = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["user", "name"], name="uniq_own_category_name")]
+
+    @property
+    def key(self):
+        return f"my/{self.pk}"
+
+
 INCOME_CATEGORIES = [("salary", "Salary"), ("freelance", "Freelance & business"), ("refund", "Refunds & cashback"),
                      ("interest", "Interest & dividends"), ("gift", "Gifts"), ("transfer", "From friends & family"),
                      ("other", "Other")]

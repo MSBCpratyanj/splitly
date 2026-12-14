@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, apiUpload } from "../api";
 import { useAuth } from "../auth";
-import { CATEGORY_TREE, categoryLabel } from "../categories";
+import { CATEGORY_TREE, categoryLabel, isOwnCategory } from "../categories";
+import { useOwnCategories } from "../ownCategories";
 import { useAppData } from "../components/Layout";
 import SplitWithDialog from "../components/SplitWithDialog";
 import { formatMoney } from "../money";
@@ -102,6 +103,7 @@ function Review({ id }: { id: number }) {
   const [st, setSt] = useState<StatementImport | null>(null);
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [splitting, setSplitting] = useState<ImportedRow | null>(null);
+  const own = useOwnCategories();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -209,6 +211,9 @@ function Review({ id }: { id: number }) {
                   </div>
                   {c.action !== "skip" && (
                     <select value={c.category} onChange={(e) => set(r.id, { category: e.target.value })} aria-label="Category">
+                      {debit && own.length > 0 && (
+                        <optgroup label="Your categories">{own.map((oc) => <option key={oc.key} value={oc.key}>{oc.name}</option>)}</optgroup>
+                      )}
                       {debit
                         ? Object.entries(CATEGORY_TREE).map(([k, cat]) =>
                             Object.keys(cat.children).length ? (
@@ -252,7 +257,7 @@ function Review({ id }: { id: number }) {
           template={templateExpense({
             description: choices[splitting.id]?.description || splitting.merchant,
             cost: splitting.amount, currency: st.currency, date: splitting.date,
-            category: choices[splitting.id]?.category || splitting.suggested_category,
+            category: isOwnCategory(choices[splitting.id]?.category ?? "") ? "general" : choices[splitting.id]?.category || splitting.suggested_category,
             notes: `From ${st.filename}: ${splitting.description}`.slice(0, 300),
           })}
           onClose={() => setSplitting(null)}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { setThemePref } from "../theme";
 import { api } from "../api";
+import { loadOwnCategories } from "../ownCategories";
 import { useAuth } from "../auth";
 import { formatMap, formatMoney, mapSign } from "../money";
 import type { Converted, Friend, Group } from "../types";
@@ -74,6 +75,7 @@ export default function Layout() {
 
   useEffect(() => {
     refresh().catch(() => undefined);
+    loadOwnCategories(); // names for your own categories, used in labels everywhere
   }, [refresh]);
 
   // Unread activity badge: check now, every minute, and after anything changes.

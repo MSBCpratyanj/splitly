@@ -13,8 +13,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from . import rates
-from .categories import CATEGORY_TREE, parent_of
-from .models import Budget, Expense, ExpenseShare, Income, Profile
+from .categories import custom_labels, main_label, parent_of
+from .models import Budget, Expense, ExpenseShare, Income, Profile, UserCategory
 from .serializers import BudgetSerializer
 
 Q2 = Decimal("0.01")
@@ -75,7 +75,7 @@ def income_total(user, start, end, currency):
     return total, skipped
 
 
-def _budget_rows(user, start, end, base):
+def _budget_rows(user, start, end, base, custom):
     """Each budget's progress, with spending converted into that budget's own currency."""
     by_currency = {base["currency"]: base}
     rows = []
@@ -88,7 +88,7 @@ def _budget_rows(user, start, end, base):
         spent = sp["total"] if b.category == "all" else sp["by_category"].get(b.category, Decimal(0))
         rows.append({
             "id": b.id, "category": b.category,
-            "label": "Everything" if b.category == "all" else CATEGORY_TREE.get(b.category, ("Other", {}))[0],
+            "label": "Everything" if b.category == "all" else main_label(b.category, custom),
             "amount": str(b.amount), "currency": b.currency,
             "spent": str(spent.quantize(Q2)),
             "percent": int(spent / b.amount * 100) if b.amount else 0,
@@ -119,6 +119,7 @@ def summary(request):
     start, end = month_bounds(request.query_params.get("month"))
     currency = (request.query_params.get("currency") or Profile.for_user(request.user).default_currency).upper()
     s = spending(request.user, start, end, currency)
+    custom = custom_labels(request.user)
     total = s["personal"] + s["shared"]
     inc, inc_skipped = income_total(request.user, start, end, currency)
     by_cat = sorted(s["by_category"].items(), key=lambda kv: -kv[1])
@@ -133,9 +134,9 @@ def summary(request):
         "personal": str(s["personal"].quantize(Q2)),
         "shared": str(s["shared"].quantize(Q2)),
         "previous_total": str(prev_total.quantize(Q2)),
-        "by_category": [{"category": c, "label": CATEGORY_TREE.get(c, ("Other", {}))[0], "amount": str(v.quantize(Q2))} for c, v in by_cat],
+        "by_category": [{"category": c, "label": main_label(c, custom), "amount": str(v.quantize(Q2))} for c, v in by_cat],
         "budgets": _budget_rows(request.user, start, end, {"currency": currency, "by_category": s["by_category"],
-                                                          "total": total, "skipped": s["skipped"]}),
+                                                          "total": total, "skipped": s["skipped"]}, custom),
         "upcoming_bills": upcoming_bills(request.user),
         # Cash flow: money in minus what you spent (your share). Payments between friends aren't either.
         "income": str(inc.quantize(Q2)),
@@ -149,7 +150,7 @@ def summary(request):
 def budgets(request):
     """GET: your budgets. POST: create or change the budget for a category."""
     if request.method == "POST":
-        s = BudgetSerializer(data=request.data)
+        s = BudgetSerializer(data=request.data, context={"request": request})
         s.is_valid(raise_exception=True)
         d = s.validated_data
         cur = (d.get("currency") or Profile.for_user(request.user).default_currency).upper()
@@ -165,3 +166,62 @@ def budgets(request):
 def delete_budget(request, pk):
     get_object_or_404(Budget, pk=pk, user=request.user).delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- your own categories ----------
+
+def _own_category_data(c, budgets):
+    b = budgets.get(c.key)
+    return {"id": c.id, "key": c.key, "name": c.name,
+            "budget": {"id": b.id, "amount": str(b.amount), "currency": b.currency} if b else None}
+
+
+def _clean_name(raw):
+    name = " ".join(str(raw or "").split())[:40]
+    if not name:
+        raise ValidationError({"name": "Give the category a name."})
+    return name
+
+
+@api_view(["GET", "POST"])
+def own_categories(request):
+    """GET: your own categories (with their budget, if any).
+    POST {name, limit?, currency?}: make one, and optionally a monthly limit for it in the same step."""
+    budgets = {b.category: b for b in Budget.objects.filter(user=request.user, category__startswith="my/")}
+    if request.method == "GET":
+        return Response([_own_category_data(c, budgets) for c in UserCategory.objects.filter(user=request.user)])
+    name = _clean_name(request.data.get("name"))
+    if UserCategory.objects.filter(user=request.user, name__iexact=name).exists():
+        raise ValidationError({"name": f'You already have a category called "{name}".'})
+    if UserCategory.objects.filter(user=request.user).count() >= 50:
+        raise ValidationError({"name": "You can have up to 50 of your own categories."})
+    limit = request.data.get("limit")
+    if limit not in (None, ""):
+        bdata = {"category": "all", "amount": limit}
+        if request.data.get("currency"):
+            bdata["currency"] = request.data["currency"]
+        bs = BudgetSerializer(data=bdata, context={"request": request})
+        bs.is_valid(raise_exception=True)  # check the amount before creating anything
+    c = UserCategory.objects.create(user=request.user, name=name)
+    if limit not in (None, ""):
+        cur = (bs.validated_data.get("currency") or Profile.for_user(request.user).default_currency).upper()
+        budgets[c.key] = Budget.objects.create(user=request.user, category=c.key, amount=bs.validated_data["amount"], currency=cur)
+    return Response(_own_category_data(c, budgets), status=status.HTTP_201_CREATED)
+
+
+@api_view(["PATCH", "DELETE"])
+def own_category_detail(request, pk):
+    """PATCH {name}: rename. DELETE: remove it; its spends move to General and its budget goes."""
+    c = get_object_or_404(UserCategory, pk=pk, user=request.user)
+    if request.method == "DELETE":
+        Expense.objects.filter(category=c.key, created_by=request.user, is_personal=True).update(category="general")
+        Budget.objects.filter(user=request.user, category=c.key).delete()
+        c.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    name = _clean_name(request.data.get("name"))
+    if UserCategory.objects.filter(user=request.user, name__iexact=name).exclude(pk=c.pk).exists():
+        raise ValidationError({"name": f'You already have a category called "{name}".'})
+    c.name = name
+    c.save(update_fields=["name"])
+    budgets = {b.category: b for b in Budget.objects.filter(user=request.user, category=c.key)}
+    return Response(_own_category_data(c, budgets))

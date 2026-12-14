@@ -33,6 +33,8 @@ urlpatterns = [
     path("money/summary/", money.summary),
     path("budgets/", money.budgets),
     path("budgets/<int:pk>/", money.delete_budget),
+    path("my-categories/", money.own_categories),
+    path("my-categories/<int:pk>/", money.own_category_detail),
     path("imports/", money_import.imports),
     path("imports/<int:pk>/", money_import.import_detail),
     path("imports/<int:pk>/apply/", money_import.apply_import),

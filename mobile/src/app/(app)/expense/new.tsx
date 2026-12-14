@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { api, apiUpload, type PickedFile } from "@/api";
 import { useAuth } from "@/auth";
-import { CATEGORY_TREE, categoryLabel } from "@/categories";
+import { categoryLabel } from "@/categories";
 import { CategoryIcon, GroupIcon } from "@/icons";
 import { centsToString, formatMoney, previewItemized, previewSplit } from "@/money";
 import { font, radius, space, useColors } from "@/theme";
@@ -23,6 +23,7 @@ import { Text } from "@/ui/Text";
 import { useToast } from "@/ui/Toast";
 import { Header } from "@/ui/Header";
 import { PhotoButtons } from "@/ui/Receipt";
+import { CategoryChoices } from "@/ui/CategoryPicker";
 
 const SPLITS: { value: SplitType; label: string; hint: string; unit: string }[] = [
   { value: "equal", label: "Equally", hint: "Everyone ticked pays the same.", unit: "" },
@@ -176,12 +177,12 @@ function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNe
   useEffect(() => {
     if (categoryTouched || description.trim().length < 3) return;
     const t = setTimeout(() => {
-      api<{ category: string | null }>(`/categories/suggest/?q=${encodeURIComponent(description.trim())}`)
+      api<{ category: string | null }>(`/categories/suggest/?q=${encodeURIComponent(description.trim())}${personal ? "&personal=1" : ""}`)
         .then((r) => { if (r.category) { setCategory(r.category); setSuggested(true); } })
         .catch(() => undefined);
     }, 400);
     return () => clearTimeout(t);
-  }, [description, categoryTouched]);
+  }, [description, categoryTouched, personal]);
 
   const preview = useMemo(() => {
     if (splitType === "itemized") return previewItemized(cost, items);
@@ -388,17 +389,7 @@ function ExpenseForm({ groupId: groupParam, friendId, editId, copyId, personalNe
         {REMINDERS.map((r) => <Choice key={r.v} label={r.l} selected={reminderDays === r.v} onPress={() => { setReminderDays(r.v); setSheet(null); }} />)}
       </Sheet>
       <Sheet visible={sheet === "category"} title="Category" onClose={() => setSheet(null)}>
-        {Object.entries(CATEGORY_TREE).map(([k, cat]) => (
-          <View key={k}>
-            <Choice label={cat.label} selected={category === k} left={<CategoryIcon category={k} />}
-                    onPress={() => { setCategory(k); setCategoryTouched(true); setSuggested(false); setSheet(null); }} />
-            {Object.entries(cat.children).map(([ck, cl]) => (
-              <View key={ck} style={{ paddingLeft: 36 }}>
-                <Choice label={cl} selected={category === `${k}/${ck}`} onPress={() => { setCategory(`${k}/${ck}`); setCategoryTouched(true); setSuggested(false); setSheet(null); }} />
-              </View>
-            ))}
-          </View>
-        ))}
+        <CategoryChoices value={category} personal={personal} onPick={(k) => { setCategory(k); setCategoryTouched(true); setSuggested(false); setSheet(null); }} />
       </Sheet>
       <Sheet visible={sheet === "payer"} title="Who paid?" onClose={() => setSheet(null)}>
         {people.map((p) => (

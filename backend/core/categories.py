@@ -43,11 +43,45 @@ def category_choices():
     return out
 
 
+CUSTOM_PREFIX = "my/"
+
+
+def is_custom(category: str) -> bool:
+    """Someone's own category ("my/<id>"), only used on their personal spends."""
+    return category.startswith(CUSTOM_PREFIX)
+
+
+def custom_labels(user) -> dict:
+    """{"my/5": "Pets", ...} for this person's own categories."""
+    from .models import UserCategory
+
+    return {f"{CUSTOM_PREFIX}{pk}": name for pk, name in UserCategory.objects.filter(user=user).values_list("pk", "name")}
+
+
+def owns_custom(user, category: str) -> bool:
+    from .models import UserCategory
+
+    pk = category[len(CUSTOM_PREFIX):]
+    return pk.isdigit() and UserCategory.objects.filter(user=user, pk=int(pk)).exists()
+
+
 def parent_of(category: str) -> str:
+    # Own categories have no subcategories: each one is its own group in charts and budgets.
+    if is_custom(category):
+        return category
     return category.split("/", 1)[0]
 
 
-def label_of(category: str) -> str:
+def main_label(category: str, custom: dict | None = None) -> str:
+    """Label for a main category or an own category."""
+    if is_custom(category):
+        return (custom or {}).get(category, "Your category")
+    return CATEGORY_TREE.get(category, ("Other", {}))[0]
+
+
+def label_of(category: str, custom: dict | None = None) -> str:
+    if is_custom(category):
+        return main_label(category, custom)
     parent, _, child = category.partition("/")
     plabel, children = CATEGORY_TREE.get(parent, ("Other", {}))
     return children.get(child, plabel) if child else plabel

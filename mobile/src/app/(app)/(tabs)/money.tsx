@@ -132,7 +132,7 @@ export default function MoneyTab() {
           </View>
 
           <SectionTitle action={<Button kind="link" small title="Set a budget" onPress={() => router.push(`/budget?currency=${data.currency}&taken=${data.budgets.map((b) => b.category).join(",")}`)} />}>Budgets</SectionTitle>
-          {data.budgets.length === 0 ? <Text tone="muted">No budgets yet. Set a monthly limit for everything, or for one category like Food.</Text> : (
+          {data.budgets.length === 0 ? <Text tone="muted">No budgets yet. Set a monthly limit for everything, for one category like Food, or for a category of your own like Pets.</Text> : (
             <Card>
               {data.budgets.map((b, i) => {
                 const state = b.percent > 100 ? "over" : b.percent >= 80 ? "near" : "ok";
@@ -165,6 +165,12 @@ export default function MoneyTab() {
               })}
             </Card>
           )}
+
+          <View style={{ flexDirection: "row", gap: space.s }}>
+            <View style={{ flex: 1 }}><Button kind="secondary" small title="New category" icon={<Plus size={16} color={c.ink} />}
+                                              onPress={() => router.push(`/budget?new=1&currency=${data.currency}&taken=${data.budgets.map((b) => b.category).join(",")}`)} /></View>
+            <View style={{ flex: 1 }}><Button kind="secondary" small title="Your categories" onPress={() => router.push("/categories")} /></View>
+          </View>
 
           <SectionTitle>Coming up</SectionTitle>
           {data.upcoming_bills.length === 0 ? <Text tone="muted">No repeating bills in the next 30 days.</Text> : (

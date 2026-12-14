@@ -77,6 +77,7 @@ Goal: one place for everything you spend: private spends plus your share of grou
 - [x] Monthly budgets per category (and an overall budget), with progress bars, in any currency
 - [x] Money page: this month's total = personal + your share of groups, vs last month, by category, upcoming bills
 - [x] Personal bills and reminders (repeating personal expenses with "email me before")
+- [x] Your own categories (e.g. Pets, Gym) for personal spends, each with an optional monthly limit; private to you; rename/delete (spends move to General). App: add/rename/delete. Website: add + limit; rename/delete only in the app so far
 
 ### Phase 2: imports
 - [x] Bank / card statement import (CSV): finds the columns, cleans UPI names, guesses categories, flags duplicates; you review every row

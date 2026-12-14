@@ -586,3 +586,7 @@ button.person-row.pick { width: 100%; background: none; border: none; font: inhe
 .review-controls .tab.active { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
 .dup { display: inline-flex; align-items: center; gap: 4px; color: var(--link); }
 @media (max-width: 640px) { .review-controls { padding-left: 0; } .cashflow strong { font-size: var(--fs-m); } }
+
+/* Expense form: typing a new category of your own, under the category list */
+.new-cat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
+.new-cat input { flex: 1 1 180px; }

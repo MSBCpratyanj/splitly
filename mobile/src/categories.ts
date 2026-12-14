@@ -13,9 +13,30 @@ export const CATEGORY_TREE: Record<string, { label: string; children: Record<str
   other: { label: "Other", children: {} },
 };
 
-export const parentOf = (category: string) => category.split("/")[0];
+/** One of your own categories (personal spends only), as /my-categories/ returns it. Stored on expenses as "my/<id>". */
+export interface OwnCategory { id: number; key: string; name: string; budget: { id: number; amount: string; currency: string } | null }
+
+let ownList: OwnCategory[] = [];
+let ownNames: Record<string, string> = {};
+const ownListeners = new Set<() => void>();
+/** Called after loading or changing /my-categories/, so labels everywhere use the names. */
+export function setOwnCategories(list: OwnCategory[]) {
+  ownList = list;
+  ownNames = Object.fromEntries(list.map((c) => [c.key, c.name]));
+  ownListeners.forEach((f) => f());
+}
+export const getOwnCategories = () => ownList;
+export const subscribeOwnCategories = (f: () => void) => {
+  ownListeners.add(f);
+  return () => { ownListeners.delete(f); };
+};
+export const isOwnCategory = (category: string) => category.startsWith("my/");
+
+/** Main category key; your own categories have no subcategories, so they are their own parent. */
+export const parentOf = (category: string) => (isOwnCategory(category) ? category : category.split("/")[0]);
 
 export function categoryLabel(category: string): string {
+  if (isOwnCategory(category)) return ownNames[category] ?? "Your category";
   const [parent, child] = category.split("/");
   const node = CATEGORY_TREE[parent];
   if (!node) return "Other";

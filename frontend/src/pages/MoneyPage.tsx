@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { CATEGORY_TREE } from "../categories";
+import { createOwnCategory, useOwnCategories } from "../ownCategories";
 import { CategoryBars } from "../components/Charts";
 import ExpenseForm from "../components/ExpenseForm";
 import { ExpenseDetail, ExpenseList } from "../components/Expenses";
@@ -280,7 +281,9 @@ function BudgetRow({ b, onEdit, onDelete }: { b: Budget; onEdit: () => void; onD
 }
 
 function BudgetForm({ existing, currency, taken, onDone }: { existing?: Budget; currency: string; taken: string[]; onDone: () => void }) {
-  const [category, setCategory] = useState(existing?.category ?? (taken.includes("all") ? "food" : "all"));
+  const [category, setCategory] = useState(existing?.category ?? (taken.includes("all") ? "__new__" : "all"));
+  const [name, setName] = useState(""); // for a new category of your own
+  const own = useOwnCategories();
   const [amount, setAmount] = useState(existing ? String(Number(existing.amount)) : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -289,7 +292,8 @@ function BudgetForm({ existing, currency, taken, onDone }: { existing?: Budget; 
     setBusy(true);
     setError("");
     try {
-      await api("/budgets/", { method: "POST", body: { category, amount, currency: existing?.currency ?? currency } });
+      if (category === "__new__") await createOwnCategory(name, amount, currency);
+      else await api("/budgets/", { method: "POST", body: { category, amount, currency: existing?.currency ?? currency } });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save.");
@@ -302,18 +306,33 @@ function BudgetForm({ existing, currency, taken, onDone }: { existing?: Budget; 
       <label>
         For
         <select value={category} onChange={(e) => setCategory(e.target.value)} disabled={!!existing}>
-          <option value="all" disabled={taken.includes("all") && existing?.category !== "all"}>Everything I spend</option>
-          {Object.entries(CATEGORY_TREE).map(([k, c]) => (
-            <option key={k} value={k} disabled={taken.includes(k) && existing?.category !== k}>{c.label}</option>
-          ))}
+          <option value="__new__">+ A new category of my own</option>
+          {(own.length > 0 || existing?.category.startsWith("my/")) && (
+            <optgroup label="Your categories">
+              {own.map((oc) => <option key={oc.key} value={oc.key} disabled={taken.includes(oc.key) && existing?.category !== oc.key}>{oc.name}</option>)}
+            </optgroup>
+          )}
+          <optgroup label="Standard">
+            <option value="all" disabled={taken.includes("all") && existing?.category !== "all"}>Everything I spend</option>
+            {Object.entries(CATEGORY_TREE).map(([k, c]) => (
+              <option key={k} value={k} disabled={taken.includes(k) && existing?.category !== k}>{c.label}</option>
+            ))}
+          </optgroup>
         </select>
       </label>
+      {category === "__new__" && (
+        <label>
+          Category name
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required placeholder="e.g. Pets, Gym, Gifts" />
+          <span className="muted small">Only you see it. Use it on your personal spends; this limit counts those.</span>
+        </label>
+      )}
       <label>
         Monthly limit ({existing?.currency ?? currency})
         <input type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus />
       </label>
       {error && <p className="error">{error}</p>}
-      <button className="btn primary" disabled={busy || !amount}>{busy ? "Saving…" : "Save budget"}</button>
+      <button className="btn primary" disabled={busy || !amount || (category === "__new__" && !name.trim())}>{busy ? "Saving…" : category === "__new__" ? "Add category and limit" : "Save budget"}</button>
     </form>
   );
 }

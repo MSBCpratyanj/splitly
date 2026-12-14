@@ -187,7 +187,8 @@ class ExpenseWriteSerializer(serializers.Serializer):
     cost = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
     currency = serializers.CharField(max_length=3, default="INR")
     date = serializers.DateField()
-    category = serializers.ChoiceField(choices=[c[0] for c in CATEGORIES], default="general")
+    # A built-in category, or (personal spends only) one of your own: "my/<id>". Checked in validate().
+    category = serializers.CharField(max_length=40, default="general")
     notes = serializers.CharField(allow_blank=True, required=False, default="")
     split_type = serializers.ChoiceField(choices=SPLIT_TYPES, default="equal")
     repeat_interval = serializers.ChoiceField(choices=["never", "weekly", "monthly", "yearly"], default="never")
@@ -201,6 +202,17 @@ class ExpenseWriteSerializer(serializers.Serializer):
 
     def validate(self, data):
         me = self.context["request"].user
+        from .categories import is_custom, owns_custom
+
+        cat = data.get("category") or "general"
+        if is_custom(cat):
+            if not owns_custom(me, cat):
+                raise serializers.ValidationError({"category": "That category doesn't exist."})
+            if not data.get("is_personal"):
+                # Everyone in a shared expense sees its category, and your own categories are private.
+                raise serializers.ValidationError({"category": "Your own categories are for personal spends. Pick a standard category for shared expenses."})
+        elif cat not in {c[0] for c in CATEGORIES}:
+            raise serializers.ValidationError({"category": "Choose a category from the list."})
         group = data.get("group")
         cost = to_money(data["cost"])
         data["currency"] = data["currency"].upper()
@@ -402,8 +414,11 @@ class BudgetSerializer(serializers.Serializer):
     currency = serializers.RegexField(r"^[A-Za-z]{3}$", required=False)
 
     def validate_category(self, value):
-        from .categories import CATEGORY_TREE
+        from .categories import CATEGORY_TREE, is_custom, owns_custom
 
-        if value != "all" and value not in CATEGORY_TREE:
+        if is_custom(value):
+            if not owns_custom(self.context["request"].user, value):
+                raise serializers.ValidationError("That category doesn't exist.")
+        elif value != "all" and value not in CATEGORY_TREE:
             raise serializers.ValidationError("Choose a main category, or 'all' for an overall budget.")
         return value

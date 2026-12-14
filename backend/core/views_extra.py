@@ -20,7 +20,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from . import rates, services
-from .categories import CATEGORY_TREE, label_of, parent_of
+from .categories import CATEGORY_TREE, custom_labels, is_custom, label_of, main_label, parent_of
 from .models import Activity, ExpenseShare, Friendship, Group, GroupMember, Profile, Reminder
 from .notify import deliver
 from .serializers import MeSerializer, money_map
@@ -163,6 +163,7 @@ def stats(request):
         d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
     q = lambda v: str(v.quantize(Decimal("0.01")))  # noqa: E731
     categories = sorted(by_cat.items(), key=lambda kv: -kv[1])
+    custom = custom_labels(request.user)
     return Response({
         "currency": target,
         "currencies": currencies,
@@ -172,8 +173,8 @@ def stats(request):
         "total": q(sum(by_cat.values(), Decimal(0))),
         "by_month": [{"month": m, "amount": q(by_month.get(m, Decimal(0)))} for m in month_keys],
         "by_category": [
-            {"category": c, "label": CATEGORY_TREE.get(c, ("Other", {}))[0], "amount": q(v),
-             "children": [{"category": k, "label": label_of(k), "amount": q(a)}
+            {"category": c, "label": main_label(c, custom), "amount": q(v),
+             "children": [{"category": k, "label": label_of(k, custom), "amount": q(a)}
                           for k, a in sorted(by_sub[c].items(), key=lambda kv: -kv[1])]}
             for c, v in categories
         ],
@@ -415,7 +416,11 @@ def guess_category(text, history):
 
 @api_view(["GET"])
 def suggest_category(request):
-    cat, source = guess_category(request.query_params.get("q") or "", category_history(request.user))
+    history = category_history(request.user)
+    if request.query_params.get("personal") != "1":
+        # Your own categories only fit personal spends, so don't suggest them for shared ones.
+        history = [(d, c) for d, c in history if not is_custom(c)]
+    cat, source = guess_category(request.query_params.get("q") or "", history)
     return Response({"category": cat, "source": source})
 
 

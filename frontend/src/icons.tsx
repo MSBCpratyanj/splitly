@@ -1,5 +1,6 @@
 /** All app icons come from Lucide (lucide-react). No emoji anywhere in the UI. */
 import {
+  Tag,
   Banknote,
   BellRing,
   Car,
@@ -67,7 +68,7 @@ export const ACTIVITY_ICON: Record<string, LucideIcon> = {
 type IconProps = { size?: number; className?: string };
 
 export function CategoryIcon({ category, payment, size = 18, className }: IconProps & { category: string; payment?: boolean }) {
-  const Icon = payment ? Banknote : (CATEGORY_ICON[category.split("/")[0]] ?? FileText);
+  const Icon = payment ? Banknote : category.startsWith("my/") ? Tag : (CATEGORY_ICON[category.split("/")[0]] ?? FileText);
   return <Icon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />;
 }
 

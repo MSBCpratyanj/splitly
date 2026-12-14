@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from . import services
 from .categories import category_choices
+from .categories import is_custom, owns_custom
 from .models import INCOME_CATEGORIES, Expense, ImportedRow, Income, Profile, StatementImport
 from .money import month_bounds
 from .serializers import tags_from_text, tags_to_text
@@ -143,7 +144,7 @@ def apply_import(request, pk):
                 if row.direction != "debit":
                     raise ValidationError({"rows": f"{row.merchant}: money coming in can't be a personal expense."})
                 cat = item.get("category") or row.suggested_category or "general"
-                if cat not in VALID_CATEGORIES:
+                if cat not in VALID_CATEGORIES and not (is_custom(cat) and owns_custom(request.user, cat)):
                     cat = "general"
                 exp = Expense.objects.create(
                     description=desc, cost=row.amount, currency=st.currency, date=row.date, category=cat,
