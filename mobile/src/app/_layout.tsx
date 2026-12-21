@@ -7,7 +7,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/auth";
 import { ThemePrefProvider, useThemePref } from "@/themePref";
@@ -16,12 +16,15 @@ import { AppLockProvider } from "@/lock";
 import { ConfirmHost } from "@/ui/confirm";
 import { OfflineBanner } from "@/ui/OfflineBanner";
 import { StatusBarShield } from "@/ui/StatusBarShield";
+import { Intro } from "@/ui/Intro";
 import { ToastProvider } from "@/ui/Toast";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function Routes() {
   const { user, loading } = useAuth();
+  const [intro, setIntro] = useState(true); // once per cold start
+  const endIntro = useCallback(() => setIntro(false), []);
   const c = useColors();
   const { scheme } = useThemePref();
   const [fontsLoaded] = useFonts({
@@ -53,6 +56,7 @@ function Routes() {
     <StatusBarShield />
     <OfflineBanner />
     <ConfirmHost />
+    {intro && <Intro onDone={endIntro} />}
     </>
   );
 }
