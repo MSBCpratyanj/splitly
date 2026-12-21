@@ -15,6 +15,7 @@ import { useColors } from "@/theme";
 import { AppLockProvider } from "@/lock";
 import { ConfirmHost } from "@/ui/confirm";
 import { OfflineBanner } from "@/ui/OfflineBanner";
+import { StatusBarShield } from "@/ui/StatusBarShield";
 import { ToastProvider } from "@/ui/Toast";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -49,6 +50,7 @@ function Routes() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>
+    <StatusBarShield />
     <OfflineBanner />
     <ConfirmHost />
     </>
